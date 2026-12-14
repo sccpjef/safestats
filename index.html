@@ -14479,6 +14479,85 @@
     } catch (_) {}
   }
 
+  let __preloadedScheduleLoaded = false;
+  let __preloadedTrendsLoaded = false;
+
+  async function loadPreloadedScheduleJson() {
+    try {
+      const res = await fetch(`./schedule.json?_t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) return false;
+      const data = await res.json();
+      if (!data || !Array.isArray(data.games) || data.games.length < 30) return false;
+
+      const byEv = new Map();
+      data.games.forEach(g => {
+        if (g && g.eventId) byEv.set(String(g.eventId), g);
+      });
+      // Preserva placares ao vivo já recebidos de gamesData
+      (gamesData || []).forEach(g => {
+        if (g && g.eventId) {
+          const prev = byEv.get(String(g.eventId));
+          byEv.set(String(g.eventId), prev ? { ...prev, ...g } : g);
+        }
+      });
+
+      const merged = Array.from(byEv.values()).sort((a, b) => {
+        const da = a.brtDayIso || "9999-99-99";
+        const db = b.brtDayIso || "9999-99-99";
+        if (da !== db) return da.localeCompare(db);
+        return String(a.timeBRT || "").localeCompare(String(b.timeBRT || ""));
+      });
+
+      monthCachedKey = data.season || "2026-27";
+      monthCachedGames = merged;
+      monthScheduleLoadedForKey = monthCachedKey;
+      __preloadedScheduleLoaded = true;
+      try {
+        localStorage.setItem("nba_pro_month_games_v1", JSON.stringify({
+          monthKey: monthCachedKey,
+          games: typeof __compactGamesForStorage === "function" ? __compactGamesForStorage(merged) : merged
+        }));
+      } catch (_) {}
+      if (typeof renderGames === "function") renderGames();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function loadPreloadedTrendsJson() {
+    try {
+      const res = await fetch(`./trends.json?_t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) return false;
+      const data = await res.json();
+      if (!data || !Array.isArray(data.players) || data.players.length < 10) return false;
+
+      if (data.team_outs && typeof data.team_outs === "object") {
+        Object.entries(data.team_outs).forEach(([abbr, list]) => {
+          teamOutPlayersMap.set(abbr, []);
+          (Array.isArray(list) ? list : []).forEach(o => registerTeamOutPlayer(abbr, o));
+        });
+      }
+
+      const existingIds = new Set(data.players.map(p => String(p.id)));
+      const bench = (trendsPool || []).filter(p => !existingIds.has(String(p.id)));
+      trendsPool = [...data.players, ...bench];
+      __preloadedTrendsLoaded = true;
+      __trLastAutoSyncTs = Date.now();
+      __trNeedsRender = true;
+      if ($("trSourceLabel")) {
+        $("trSourceLabel").textContent = `• ${data.players.length} atletas`;
+      }
+      if ($("tab-trends")?.classList.contains("active") && typeof renderTrends === "function") {
+        renderTrends(true);
+      }
+      if (typeof renderQuickChips === "function") renderQuickChips();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   function __toIsoDateOffset(ms, deltaDays) {
     const d = new Date(ms - 5 * 3600 * 1000 + deltaDays * 86400 * 1000);
     const y = d.getUTCFullYear();
@@ -15854,6 +15933,28 @@
         __nwAutoTranslatePendingContent();
       }
     };
+    const pPreloadedNews = (async () => {
+      try {
+        const res = await fetch(`./news.json?_t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data?.underdog) && data.underdog.length > 0) {
+          const rebuilt = data.underdog.map(u => __nwBuildUnderdogItem({
+            id: u.id, text: u.headline, published: u.published, url: u.url, image: u.image
+          })).filter(Boolean);
+          if (rebuilt.length) applyUnderdogBatch(rebuilt);
+        }
+        if (Array.isArray(data?.articles) && data.articles.length > 0) {
+          const rebuiltArt = data.articles.map(a => ({
+            ...a,
+            _cat: typeof __nwClassifyArticle === "function" ? __nwClassifyArticle(a) : "geral",
+            _teams: typeof __nwExtractTeamsFromArticle === "function" ? __nwExtractTeamsFromArticle(a) : []
+          }));
+          pushAndSyncArticles(rebuiltArt);
+        }
+      } catch (_) {}
+    })();
+
     const pUnderdog = __nwFetchUnderdogTweets(applyUnderdogBatch).then(applyUnderdogBatch).catch(() => {});
 
     const pGe = __nwFetchRssXml("/api/ge-rss/basquete/nba/", "https://pox.globo.com/rss/ge/basquete/nba/", 3800).then(nodes => {
@@ -25599,13 +25700,17 @@
 
   (async () => {
     loadOfficialTrackingJson();
-    // [1] Carrega jogos de hoje/ontem/amanhã em ~200ms
-    await syncEspnGames(true);
+    // [1] Carrega schedule.json e trends.json pré-gerados pelo GitHub Actions + jogos ao vivo em paralelo
+    const [schedOk] = await Promise.all([
+      loadPreloadedScheduleJson(),
+      loadPreloadedTrendsJson(),
+      syncEspnGames(true)
+    ]);
     __lastAutoSyncTs = Date.now();
     startAutoLiveLoop();
 
-    // [2] Completa o calendário da temporada em segundo plano sem competir com Tendências
-    if (typeof syncMonthEspnGames === "function") {
+    // [2] Só baixa os 7 meses direto no navegador se schedule.json ainda não existir
+    if (!schedOk && typeof syncMonthEspnGames === "function") {
       syncMonthEspnGames(false);
     }
 
