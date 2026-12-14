@@ -27,10 +27,12 @@ jobs:
 
       - name: Gerar schedule.json, trends.json e news.json
         run: python3 atualizar_dados.py --all
+        continue-on-error: true
 
       - name: Enviar atualizações para o GitHub (dispara deploy no Netlify)
         run: |
           git config user.name "SafeStats Bot"
           git config user.email "bot@safestats.local"
-          git add tracking.json schedule.json trends.json news.json
+          git add -A
+          git status --short
           git diff --staged --quiet || (git commit -m "chore: atualizar dados diarios NBA" && git push)
