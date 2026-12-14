@@ -1,0 +1,32 @@
+name: Atualizar Notícias e Tendências (A cada 1h)
+
+on:
+  schedule:
+    # Roda a cada 1 hora para manter Notícias e @UnderdogNBA sempre frescos
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-news:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Gerar news.json
+        run: python3 atualizar_dados.py --news
+
+      - name: Enviar news.json para o GitHub
+        run: |
+          git config user.name "SafeStats Bot"
+          git config user.email "bot@safestats.local"
+          git add news.json
+          git diff --staged --quiet || (git commit -m "chore: atualizar news.json" && git push)
