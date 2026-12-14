@@ -33,14 +33,23 @@ HEADERS = {
 }
 
 
-def http_get_text(url: str, timeout: int = 12) -> str:
-    req = urllib.request.Request(url, headers=HEADERS)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read().decode("utf-8", errors="replace")
+def http_get_text(url: str, timeout: int = 15, retries: int = 2) -> str:
+    last_err = None
+    for attempt in range(retries + 1):
+        try:
+            req = urllib.request.Request(url, headers=HEADERS)
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return resp.read().decode("utf-8", errors="replace")
+        except Exception as ex:
+            last_err = ex
+            if attempt < retries:
+                import time
+                time.sleep(1.2 * (attempt + 1))
+    raise last_err
 
 
-def http_get_json(url: str, timeout: int = 12):
-    txt = http_get_text(url, timeout=timeout)
+def http_get_json(url: str, timeout: int = 15, retries: int = 2):
+    txt = http_get_text(url, timeout=timeout, retries=retries)
     return json.loads(txt)
 
 
@@ -303,6 +312,20 @@ def build_trends():
                 teams[abbr] = tid
 
     if not teams:
+        try:
+            sb_fallback = http_get_json("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?limit=50", timeout=14)
+            for ev in (sb_fallback.get("events") or []):
+                if ev.get("id"):
+                    event_ids.append(str(ev["id"]))
+                for c in ((ev.get("competitions") or [{}])[0].get("competitors") or []):
+                    t = c.get("team") or {}
+                    abbr = str(t.get("abbreviation") or "").upper().strip()
+                    tid = str(t.get("id") or "").strip()
+                    if abbr and tid:
+                        teams[abbr] = tid
+        except Exception:
+            pass
+    if not teams:
         print("  [Aviso] Nenhum time encontrado na rodada para trends.json.")
         return
 
@@ -461,13 +484,20 @@ def build_news():
             "isTweet": True,
         }
 
-    # Fonte 1: Bluesky espelho oficial (2 páginas se necessário)
-    for actor in ("underdognba.bsky.social", "underdog-nba.bsky.social"):
+    # Fonte 1: Perfis abertos no Bluesky (Underdog + FantasyLabs + Injury Report + Shams)
+    bsky_actors = [
+        ("underdognba.bsky.social", 2),
+        ("underdog-nba.bsky.social", 2),
+        ("fantasylabsnba.bsky.social", 1),
+        ("nbainjuryreport.bsky.social", 1),
+        ("shamscharania.bsky.social", 1),
+    ]
+    for actor, max_pages in bsky_actors:
         cursor = ""
-        for _ in range(2):
+        for _ in range(max_pages):
             qs = f"actor={urllib.parse.quote(actor)}&filter=posts_no_replies&limit=100" + (f"&cursor={urllib.parse.quote(cursor)}" if cursor else "")
             try:
-                data = http_get_json(f"https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?{qs}", timeout=10)
+                data = http_get_json(f"https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?{qs}", timeout=8, retries=0)
                 feed = data.get("feed") or []
                 if not feed:
                     break
@@ -556,15 +586,60 @@ def build_news():
     except Exception:
         pass
 
+    # Fonte extra de notícias/lesões: Rotowire NBA RSS (sem depender do X)
+    try:
+        rw_xml = http_get_text("https://www.rotowire.com/rss/news.php?sport=NBA", timeout=10, retries=1)
+        rw_root = ET.fromstring(rw_xml)
+        for item in rw_root.findall(".//item")[:25]:
+            title = item.findtext("title") or ""
+            desc = item.findtext("description") or ""
+            link = item.findtext("link") or ""
+            pub = item.findtext("pubDate") or ""
+            add_art(link or title, title, desc, pub, link, "", "Rotowire", False)
+    except Exception:
+        pass
+
+    # Relatório oficial de lesões NBA (ESPN) salvo direto no news.json
+    injuries_list = []
+    try:
+        inj_data = http_get_json("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries", timeout=12, retries=1)
+        for t in (inj_data.get("injuries") or []):
+            t_name = str(t.get("displayName") or "").strip()
+            t_abbr = str((t.get("team") or {}).get("abbreviation") or "").upper().strip()
+            for item in (t.get("injuries") or []):
+                ath = item.get("athlete") or {}
+                name = str(ath.get("displayName") or ath.get("fullName") or "").strip()
+                if not name:
+                    continue
+                st_raw = str(item.get("status") or (item.get("type") or {}).get("description") or "Questionable").strip()
+                st_low = st_raw.lower()
+                sev = "out" if ("out" in st_low or "susp" in st_low) else ("dd" if "day" in st_low else "q")
+                detail = str(item.get("shortComment") or item.get("longComment") or "").strip()
+                injuries_list.append({
+                    "athleteId": str(ath.get("id") or ""),
+                    "name": name,
+                    "pos": str((ath.get("position") or {}).get("abbreviation") or "").strip(),
+                    "headshot": str((ath.get("headshot") or {}).get("href") or ""),
+                    "teamName": t_name,
+                    "teamAbbr": t_abbr or "NBA",
+                    "statusRaw": st_raw,
+                    "sev": sev,
+                    "detail": detail,
+                })
+    except Exception:
+        pass
+
     underdog_list = sorted(underdog_map.values(), key=lambda x: x["_ts"], reverse=True)[:150]
     articles.sort(key=lambda x: x["_ts"], reverse=True)
 
     write_json("news.json", {
         "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "underdog_count": len(underdog_list),
-        "articles_count": len(articles[:35]),
+        "articles_count": len(articles[:45]),
+        "injuries_count": len(injuries_list),
         "underdog": underdog_list,
-        "articles": articles[:35],
+        "articles": articles[:45],
+        "injuries": injuries_list,
     })
 
 

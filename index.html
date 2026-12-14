@@ -13228,6 +13228,7 @@
           </div>
           <div class="sh-subcard-pills">
             <span class="sh-table-line-pill" id="shTableLinePill">PTS • O 17.5</span>
+            <span class="badge badge-muted" id="trackingSyncBadge" style="display:none;"></span>
             <span class="badge badge-muted" id="gamelogSource">Ao Vivo</span>
           </div>
         </div>
@@ -14466,6 +14467,24 @@
 
   let __officialTrackingData = null;
 
+  function __formatShortBrtTs(isoStr) {
+    if (!isoStr) return "";
+    try {
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return "";
+      const parts = new Intl.DateTimeFormat("pt-BR", {
+        timeZone: "America/Sao_Paulo",
+        day: "2-digit", month: "2-digit",
+        hour: "2-digit", minute: "2-digit",
+        hour12: false
+      }).formatToParts(d);
+      const get = (t) => (parts.find(p => p.type === t) || {}).value || "";
+      return `${get("day")}/${get("month")} ${get("hour")}:${get("minute")}`;
+    } catch (_) {
+      return "";
+    }
+  }
+
   async function loadOfficialTrackingJson() {
     try {
       const res = await fetch(`./tracking.json?_t=${Date.now()}`, { cache: "no-store" });
@@ -14473,6 +14492,12 @@
       const data = await res.json();
       if (data && data.players && typeof data.players === "object") {
         __officialTrackingData = data;
+        const tsLabel = __formatShortBrtTs(data.updated_at || data.generated_at || data.updatedAt);
+        const badge = $("trackingSyncBadge");
+        if (badge && tsLabel) {
+          badge.textContent = `Track ${tsLabel}`;
+          badge.style.display = "inline-flex";
+        }
         if (typeof renderSimAndTable === "function") {
           renderSimAndTable();
         }
@@ -14547,7 +14572,10 @@
       __trLastAutoSyncTs = Date.now();
       __trNeedsRender = true;
       if ($("trSourceLabel")) {
-        $("trSourceLabel").textContent = `• ${data.players.length} atletas`;
+        const tsTr = __formatShortBrtTs(data.updated_at);
+        $("trSourceLabel").textContent = tsTr
+          ? `• ${data.players.length} atletas • ${tsTr}`
+          : `• ${data.players.length} atletas`;
       }
       if ($("tab-trends")?.classList.contains("active") && typeof renderTrends === "function") {
         renderTrends(true);
@@ -15952,6 +15980,24 @@
             _teams: typeof __nwExtractTeamsFromArticle === "function" ? __nwExtractTeamsFromArticle(a) : []
           }));
           pushAndSyncArticles(rebuiltArt);
+        }
+        if (Array.isArray(data?.injuries) && data.injuries.length > 0 && !__nwInjuriesList.length) {
+          __nwInjuriesList = data.injuries;
+          const mapForAnalyze = {};
+          for (const it of data.injuries) {
+            const k = normName(it?.name || "");
+            if (k) mapForAnalyze[k] = { status: it.statusRaw || "Questionable", detail: it.detail || "", team: it.teamName || "" };
+          }
+          if (Object.keys(mapForAnalyze).length > 0 && (!__anInjuriesMap || !Object.keys(__anInjuriesMap).length)) {
+            __anInjuriesMap = mapForAnalyze;
+            __anInjuriesFetchedAt = Date.now();
+            if ($("anInjStatusBadge")) $("anInjStatusBadge").textContent = "Lesões: " + Object.keys(mapForAnalyze).length + " ativos";
+          }
+          paintIfVisible();
+        }
+        const tsNw = __formatShortBrtTs(data?.updated_at);
+        if (tsNw && $("nwFeedSubKicker") && !__nwLastFetchTs) {
+          $("nwFeedSubKicker").textContent = `NBA • Radar e Lesões • ${tsNw}`;
         }
       } catch (_) {}
     })();
