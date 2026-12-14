@@ -1,0 +1,36 @@
+name: Atualizar Dados Diários (Tracking + Temporada + Tendências)
+
+on:
+  schedule:
+    # Roda todo dia às 08:00 BRT (11:00 UTC)
+    - cron: "0 11 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-daily:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Atualizar tracking.json (NBA Optical Tracking)
+        run: python3 atualizar_tracking.py 14
+        continue-on-error: true
+
+      - name: Gerar schedule.json, trends.json e news.json
+        run: python3 atualizar_dados.py --all
+
+      - name: Enviar atualizações para o GitHub (dispara deploy no Netlify)
+        run: |
+          git config user.name "SafeStats Bot"
+          git config user.email "bot@safestats.local"
+          git add tracking.json schedule.json trends.json news.json
+          git diff --staged --quiet || (git commit -m "chore: atualizar dados diarios NBA" && git push)
