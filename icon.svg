@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0B0F17" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="barTop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#0B0F17"/>
+  <rect width="512" height="512" rx="112" fill="url(#bgGlow)"/>
+  <rect x="40" y="40" width="432" height="432" rx="92" fill="#0F1724" stroke="#10B981" stroke-opacity="0.38" stroke-width="6"/>
+  <circle cx="292" cy="228" r="154" fill="none" stroke="#10B981" stroke-opacity="0.14" stroke-width="6"/>
+  <rect x="148" y="246" width="58" height="98" rx="18" fill="#10B981"/>
+  <rect x="227" y="190" width="58" height="154" rx="18" fill="#10B981"/>
+  <rect x="306" y="130" width="58" height="214" rx="18" fill="url(#barTop)"/>
+  <path d="M136 270 L216 308 L374 114" fill="none" stroke="#F1F5F9" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="374" cy="114" r="13" fill="#34D399" stroke="#0B0F17" stroke-width="4"/>
+  <text x="256" y="416" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif" font-size="48" font-weight="900" font-style="italic" letter-spacing="1.5">
+    <tspan fill="#F1F5F9">SAFE</tspan><tspan fill="#34D399">STATS</tspan>
+  </text>
+</svg>

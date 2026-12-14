@@ -1,0 +1,14 @@
+# Same-origin reverse proxy on Netlify (evita bloqueios de rede/firewall/CORS no PC)
+/api/espn/*           https://site.api.espn.com/:splat           200!
+/api/espn-web/*       https://site.web.api.espn.com/:splat       200!
+/api/ge-rss/*         https://pox.globo.com/rss/ge/:splat        200!
+/api/espn-br/*        https://www.espn.com.br/:splat             200!
+/api/translate/*      https://translate.googleapis.com/:splat    200!
+/api/fxtwitter-api/*  https://api.fxtwitter.com/:splat           200!
+/api/fxtwitter/*      https://fxtwitter.com/:splat               200!
+/api/bsky/*           https://public.api.bsky.app/:splat         200!
+/api/nitter1/*        https://nitter.poast.org/:splat            200!
+/api/nitter2/*        https://nitter.privacydev.net/:splat       200!
+/api/rss2json/*       https://api.rss2json.com/:splat            200!
+/api/allorigins/*     https://api.allorigins.win/:splat           200!
+/api/rotowire/*       https://www.rotowire.com/:splat            200!
