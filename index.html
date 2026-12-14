@@ -19899,7 +19899,7 @@
     savedTickets.forEach((tk, tIdx) => {
       if (!tk || !Array.isArray(tk.legs)) return;
       tk.legs.forEach((lg) => {
-        const live = typeof findLiveStatForLeg === "function" ? findLiveStatForLeg(lg) : null;
+        const live = typeof findLiveStatForLeg === "function" ? findLiveStatForLeg(lg, tk) : null;
         const legAbbrs = __resolveLegTeamAbbrForGameMatch(lg, live);
         const hitsGame = legAbbrs.some(ab => (gAway && ab === gAway) || (gHome && ab === gHome));
         if (!hitsGame) return;
@@ -22221,6 +22221,7 @@
 
         liveGamesTotals.push({
           eventId: ev.id,
+          gameStartTs: Number.isFinite(dt.getTime()) ? dt.getTime() : 0,
           awayAbbr: awayT?.abbr || away?.team?.abbreviation || "",
           homeAbbr: homeT?.abbr || home?.team?.abbreviation || "",
           awayName: awayT?.name || away?.team?.displayName || "",
@@ -22291,9 +22292,11 @@
             const three = tpParts[0] || 0;
             const dd = ([pts, reb, ast].filter(v => v >= 10).length >= 2) ? 1 : 0;
 
+            const evStartTs = ev.date ? new Date(ev.date).getTime() : 0;
             const rec = {
               id: athId,
               eventId: String(ev.id || ""),
+              gameStartTs: Number.isFinite(evStartTs) ? evStartTs : 0,
               name,
               dnp,
               min: dnp ? "0" : (st[idxMin] || "0"),
@@ -22321,20 +22324,31 @@
               awayLogo: away?.team?.logo || getTeamLogoUrl(awayT || away?.team?.abbreviation),
               homeLogo: home?.team?.logo || getTeamLogoUrl(homeT || home?.team?.abbreviation)
             };
-            livePlayersMap[normName(name)] = rec;
-            if (athId) window.livePlayersById[athId] = rec;
+            const pKey = normName(name);
+            const prevRec = livePlayersMap[pKey];
+            const shouldReplace = (prev, next) => {
+              if (!prev) return true;
+              if (next.gameState === "in" && prev.gameState !== "in") return true;
+              if (prev.gameState === "in" && next.gameState !== "in") return false;
+              return (next.gameStartTs || 0) >= (prev.gameStartTs || 0);
+            };
+            if (shouldReplace(prevRec, rec)) livePlayersMap[pKey] = rec;
+            if (athId && shouldReplace(window.livePlayersById[athId], rec)) window.livePlayersById[athId] = rec;
           });
         });
       }));
 
-      // Persiste automaticamente status final/batido nos bilhetes salvos
+      // Persiste automaticamente status final/batido nos bilhetes salvos (ignorando jogos encerrados antes da criação do bilhete)
       let changed = false;
+      const nowMs = Date.now();
       savedTickets.forEach(tk => {
+        const tkTs = Number(tk?.createdAt || tk?.id) || 0;
+        const isRecentTicket = tkTs > 0 && (nowMs - tkTs) < 6 * 3600 * 1000;
         tk.legs.forEach(lg => {
-          const live = findLiveStatForLeg(lg);
+          const live = findLiveStatForLeg(lg, tk);
           if (live) {
             const autoSt = computeAutoStatus(lg, live);
-            lg.lastLive = { val: live.val, min: live.min, clock: live.clock, matchLabel: live.matchLabel, state: live.state };
+            lg.lastLive = { val: live.val, min: live.min, clock: live.clock, matchLabel: live.matchLabel, state: live.state, gameStartTs: live.gameStartTs || 0 };
             if (autoSt === "green" || autoSt === "red") {
               if (lg.status !== autoSt) { lg.status = autoSt; changed = true; }
             }
@@ -22342,6 +22356,11 @@
               lg.matchup = { awayAbbr: live.awayAbbr, homeAbbr: live.homeAbbr, awayName: live.awayName, homeName: live.homeName };
               changed = true;
             }
+          } else if (isRecentTicket && (lg.status === "green" || lg.status === "red") && !lg.manualStatus) {
+            // Corrige bilhete recém-criado que tinha sido marcado com jogo passado
+            lg.status = "pending";
+            delete lg.lastLive;
+            changed = true;
           }
         });
       });
@@ -22385,15 +22404,26 @@
     return null;
   }
 
-  function findLiveStatForLeg(leg) {
+  function __isGameValidForTicket(gameState, gameStartTs, tk) {
+    if (!tk) return true;
+    const tkTs = Number(tk.createdAt || tk.id) || 0;
+    if (!tkTs || !gameStartTs) return true;
+    // Se o jogo já terminou ("post") e começou mais de 3h30 antes de o bilhete ser criado, é jogo passado
+    if (gameState === "post" && gameStartTs < (tkTs - 3.5 * 3600 * 1000)) {
+      return false;
+    }
+    return true;
+  }
+
+  function findLiveStatForLeg(leg, tk = null) {
     const legTeam = (leg.teamAbbr || (leg.player || "").match(/\(([A-Z]{2,4})\)/i)?.[1] || "").toUpperCase().trim();
 
     if (leg.statKey === "total") {
       const target = normName(leg.player);
-      const gm = liveGamesTotals.find(g => g.state !== "pre" && g.teamsNorm.some(t => t.length >= 3 && target.includes(t)));
+      const gm = liveGamesTotals.find(g => g.state !== "pre" && __isGameValidForTicket(g.state, g.gameStartTs, tk) && g.teamsNorm.some(t => t.length >= 3 && target.includes(t)));
       if (!gm) return null;
       return {
-        val: gm.total, clock: gm.clock, state: gm.state, matchLabel: gm.scoreLine, min: "",
+        val: gm.total, clock: gm.clock, state: gm.state, gameStartTs: gm.gameStartTs || 0, matchLabel: gm.scoreLine, min: "",
         awayAbbr: gm.awayAbbr, homeAbbr: gm.homeAbbr, awayName: gm.awayName, homeName: gm.homeName
       };
     }
@@ -22402,7 +22432,7 @@
     const target = normName(cleanPlayerName);
     if (!target && !leg.playerId) return null;
 
-    const allEntries = Object.values(livePlayersMap || {}).filter(p => p && p.gameState !== "pre");
+    const allEntries = Object.values(livePlayersMap || {}).filter(p => p && p.gameState !== "pre" && __isGameValidForTicket(p.gameState, p.gameStartTs, tk));
     let rec = null;
 
     const matchesLegTeam = (p) => {
@@ -22414,7 +22444,7 @@
 
     if (leg.playerId && window.livePlayersById?.[String(leg.playerId)]) {
       const byId = window.livePlayersById[String(leg.playerId)];
-      if (byId.gameState !== "pre" && matchesLegTeam(byId)) {
+      if (byId.gameState !== "pre" && __isGameValidForTicket(byId.gameState, byId.gameStartTs, tk) && matchesLegTeam(byId)) {
         rec = byId;
       }
     }
@@ -22604,7 +22634,7 @@
   }
 
   function getTicketStatus(tk) {
-    const statuses = tk.legs.map(l => computeAutoStatus(l, findLiveStatForLeg(l)));
+    const statuses = tk.legs.map(l => computeAutoStatus(l, findLiveStatForLeg(l, tk)));
     if (statuses.some(s => s === "red")) return "red";
     if (statuses.every(s => s === "green")) return "green";
     return "pending";
@@ -22747,7 +22777,7 @@
       let hitLegsCount = 0;
       let liveLegsCount = 0;
       tk.legs.forEach(lg => {
-        const lv = findLiveStatForLeg(lg);
+        const lv = findLiveStatForLeg(lg, tk);
         const st = computeAutoStatus(lg, lv);
         if (st === "green") hitLegsCount++;
         if (lv && lv.state === "in") liveLegsCount++;
@@ -22756,7 +22786,7 @@
       // Agrupa as seleções do bilhete por jogo
       const groupsMap = new Map();
       tk.legs.forEach((lg, lIdx) => {
-        const live = findLiveStatForLeg(lg);
+        const live = findLiveStatForLeg(lg, tk);
         const grp = resolveGameGroupForLeg(lg, live);
         if (!groupsMap.has(grp.key)) {
           groupsMap.set(grp.key, { info: grp, items: [] });
