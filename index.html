@@ -19200,7 +19200,8 @@
 
   async function fetchLivePlayerGamelog(player, reqSeq = null) {
     if (!player || !player.id) return;
-    const isStale = () => (reqSeq !== null && reqSeq !== __playerSelectSeq) || !__isSamePlayerRef(currentPlayer, player);
+    const isUiTarget = reqSeq !== null || __isSamePlayerRef(currentPlayer, player);
+    const isStale = () => isUiTarget && ((reqSeq !== null && reqSeq !== __playerSelectSeq) || !__isSamePlayerRef(currentPlayer, player));
     try {
       const [infoRes, logRes] = await Promise.allSettled([
         fetchFreshJson(`https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/${player.id}`),
@@ -19328,10 +19329,13 @@
             const diffHrs = (Date.now() - player.games[0].rawDate) / 3600000;
             player.b2b = diffHrs > 8 && diffHrs < 32;
           }
-          if ($("gamelogSource")) $("gamelogSource").textContent = "Ao Vivo";
+          if (typeof playerGamelogCache !== "undefined" && player.id) {
+            playerGamelogCache.set(String(player.id), JSON.parse(JSON.stringify(player)));
+          }
+          if (isUiTarget && $("gamelogSource")) $("gamelogSource").textContent = "Ao Vivo";
         }
       }
-      if (isStale()) return;
+      if (!isUiTarget || isStale()) return;
       renderPlayer();
       suggestSafeLine();
     } catch (_) {}
