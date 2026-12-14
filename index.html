@@ -14369,6 +14369,7 @@
 
   function __toSameOriginApiProxy(rawUrl) {
     if (typeof location === "undefined" || !/^https?:$/i.test(location.protocol || "")) return null;
+    if (/\.github\.io$/i.test(location.hostname || "")) return null;
     if (/^https:\/\/site\.api\.espn\.com\//i.test(rawUrl)) {
       return rawUrl.replace(/^https:\/\/site\.api\.espn\.com\//i, "/api/espn/");
     }
@@ -16201,13 +16202,19 @@
   function findCachedPlayerByIdOrName(id, name) {
     const idStr = String(id || "").trim();
     const nName = normName(name || "");
+    const cName = nName.replace(/\s+/g, "");
+    const nameMatches = (pName) => {
+      if (!nName || !pName) return false;
+      const pn = normName(pName);
+      return pn === nName || (cName.length >= 4 && pn.replace(/\s+/g, "") === cName);
+    };
     if (idStr && playerGamelogCache.has(idStr)) {
       const hit = playerGamelogCache.get(idStr);
       if (hit && Array.isArray(hit.games) && hit.games.length > 0) return hit;
     }
     if (nName && playerGamelogCache.size > 0) {
       for (const p of playerGamelogCache.values()) {
-        if (p && normName(p.name || "") === nName && Array.isArray(p.games) && p.games.length > 0) {
+        if (p && nameMatches(p.name) && Array.isArray(p.games) && p.games.length > 0) {
           return p;
         }
       }
@@ -16218,7 +16225,7 @@
     ];
     return pools.find(p =>
       (idStr && String(p.id || "").trim() === idStr) ||
-      (nName && normName(p.name || "") === nName)
+      nameMatches(p?.name)
     ) || null;
   }
 
@@ -25821,53 +25828,235 @@
   function __buildNameVariantsForAnalyze(rawName) {
     const base = __cleanAnalyzePlayerName(rawName) || String(rawName || "").trim();
     const variants = new Set([base]);
-    // Handle OCR turning first name into "Joshua" when roster/API expects "Josh" (e.g. Joshua Giddey -> Josh Giddey)
     if (/^joshua\s+/i.test(base)) variants.add(base.replace(/^joshua\s+/i, "Josh "));
     if (/^josh\s+/i.test(base)) variants.add(base.replace(/^josh\s+/i, "Joshua "));
+    // Handle initials like "AJ Dybantsa" <-> "A.J. Dybantsa"
+    const mInit = base.match(/^([A-Z])([A-Z])\s+(.+)$/);
+    if (mInit) variants.add(`${mInit[1]}.${mInit[2]}. ${mInit[3]}`);
+    const mDot = base.match(/^([A-Z])\.([A-Z])\.\s+(.+)$/i);
+    if (mDot) variants.add(`${mDot[1].toUpperCase()}${mDot[2].toUpperCase()} ${mDot[3]}`);
     return Array.from(variants).filter(Boolean);
   }
+
+  function __extractEspnPlayerFromSearchPayload(res, targetName) {
+    const candidates = [];
+    const nTarget = normName(targetName || "");
+    const cTarget = nTarget.replace(/\s+/g, "");
+
+    const pushCand = (id, name, team, isNba) => {
+      const cleanId = String(id || "").replace(/\D+/g, "");
+      if (!cleanId) return;
+      candidates.push({
+        id: cleanId,
+        name: String(name || targetName || "").trim(),
+        team: String(team || "").trim(),
+        isNba: Boolean(isNba)
+      });
+    };
+
+    // Format A: apis/common/v3/search -> { items: [...] }
+    if (Array.isArray(res?.items)) {
+      for (const it of res.items) {
+        if (!it || !it.id) continue;
+        const leagueTxt = `${it.league || ""} ${it.sport || ""} ${it.subtitle || ""} ${it.description || ""}`.toLowerCase();
+        const isNba = /nba|basketball/.test(leagueTxt) || !leagueTxt.trim();
+        pushCand(it.id, it.displayName || it.name, it.teamRelationships?.[0]?.core?.abbreviation || "", isNba);
+      }
+    }
+
+    // Format B: apis/search/v2 -> { results: [ { type: "player", contents: [...] } ] }
+    if (Array.isArray(res?.results)) {
+      for (const grp of res.results) {
+        const gType = String(grp?.type || "").toLowerCase();
+        if (gType && gType !== "player" && gType !== "athlete") continue;
+        const contents = Array.isArray(grp?.contents) ? grp.contents : [];
+        for (const c of contents) {
+          if (!c) continue;
+          const uidStr = String(c.uid || "");
+          const webLink = String(c.link?.web || c.link?.mobile || "");
+          const idFromUid = (uidStr.match(/a:(\d+)/i) || [])[1] || "";
+          const idFromLink = (webLink.match(/\/id\/(\d+)/i) || [])[1] || "";
+          const cid = idFromUid || idFromLink || c.id || "";
+          const metaTxt = `${c.sport || ""} ${c.league || ""} ${c.subtitle || ""} ${c.description || ""} ${webLink} ${uidStr}`.toLowerCase();
+          const isNba = /nba|basketball|s:40~l:46|\/nba\/player/.test(metaTxt);
+          pushCand(cid, c.displayName || c.title || c.name, "", isNba);
+        }
+      }
+    }
+
+    if (!candidates.length) return null;
+
+    // Score candidates: prefer NBA + exact/compact name match
+    candidates.sort((a, b) => {
+      const score = (x) => {
+        let s = x.isNba ? 100 : 0;
+        const xn = normName(x.name);
+        if (xn === nTarget) s += 50;
+        else if (xn.replace(/\s+/g, "") === cTarget) s += 45;
+        else if (nTarget && xn.includes(nTarget)) s += 20;
+        return s;
+      };
+      return score(b) - score(a);
+    });
+    return candidates[0];
+  }
+
+  async function __fetchJsonCleanNoBust(url, timeoutMs = 6500) {
+    const proxyUrl = __toSameOriginApiProxy(url);
+    const tryList = proxyUrl ? [url, proxyUrl] : [url];
+    for (const u of tryList) {
+      try {
+        return await __fetchJsonWithTimeout(u, timeoutMs, false);
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  async function __searchEspnAthleteForAnalyze(queryName) {
+    const q = encodeURIComponent(queryName);
+    const urls = [
+      `https://site.web.api.espn.com/apis/search/v2?query=${q}&limit=8`,
+      `https://site.web.api.espn.com/apis/common/v3/search?query=${q}&limit=8&type=player&sport=basketball&league=nba`
+    ];
+    for (const url of urls) {
+      let res = null;
+      try { res = await fetchFreshJson(url); } catch (_) {}
+      if (!res) {
+        try { res = await __fetchJsonCleanNoBust(url, 6500); } catch (_) {}
+      }
+      const best = __extractEspnPlayerFromSearchPayload(res, queryName);
+      if (best && best.id) return best;
+    }
+    return null;
+  }
+
+  async function __fetchGamelogFallbackForAnalyze(pObj) {
+    if (!pObj || !pObj.id) return;
+    await fetchLivePlayerGamelog(pObj, null);
+    if (Array.isArray(pObj.games) && pObj.games.length > 0) return;
+    // Fallback direto sem cache-bust _t caso o proxy ou CDN tenha rejeitado
+    const glUrl = `https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/${pObj.id}/gamelog`;
+    const data = await __fetchJsonCleanNoBust(glUrl, 7500);
+    if (!data || !Array.isArray(data.seasonTypes)) return;
+    const names = data.names || [];
+    const idxMin = names.indexOf("minutes");
+    const idxPts = names.indexOf("points");
+    const idxReb = names.indexOf("totalRebounds");
+    const idxAst = names.indexOf("assists");
+    const idxFg = names.indexOf("fieldGoalsMade-fieldGoalsAttempted");
+    const idx3p = names.indexOf("threePointFieldGoalsMade-threePointFieldGoalsAttempted");
+    const idxFt = names.indexOf("freeThrowsMade-freeThrowsAttempted");
+    const idxStl = names.indexOf("steals");
+    const idxBlk = names.indexOf("blocks");
+    const idxTo = names.indexOf("turnovers");
+    const idxPf = names.indexOf("fouls");
+    const eventsMap = data.events || {};
+    const parsed = [];
+    for (const st of data.seasonTypes) {
+      for (const cat of (st.categories || [])) {
+        for (const ev of (cat.events || [])) {
+          const stats = ev.stats || [];
+          const meta = eventsMap[ev.eventId] || {};
+          const fgParts = (stats[idxFg] || "0-0").split("-").map(Number);
+          const tpParts = (stats[idx3p] || "0-0").split("-").map(Number);
+          const ftParts = (idxFt >= 0 ? (stats[idxFt] || "0-0") : "0-0").split("-").map(Number);
+          const dt = meta.gameDate ? new Date(meta.gameDate) : null;
+          const dateStr = dt ? `${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')}` : "--/--";
+          const oppAbbr = meta.opponent ? meta.opponent.abbreviation : "NBA";
+          const isHome = meta.atVs !== "@";
+          const mins = parseInt(stats[idxMin] || 0, 10);
+          parsed.push({
+            eventId: String(ev.eventId || ""),
+            date: dateStr,
+            rawDate: dt ? dt.getTime() : 0,
+            opp: `${isHome ? "vs" : "@"} ${oppAbbr}`,
+            isHome,
+            ot: /OT/i.test(meta.score || "") || mins >= 43,
+            min: mins,
+            pts: parseInt(stats[idxPts] || 0, 10),
+            reb: parseInt(stats[idxReb] || 0, 10),
+            ast: parseInt(stats[idxAst] || 0, 10),
+            fgm: fgParts[0] || 0, fga: fgParts[1] || 0,
+            tpm: tpParts[0] || 0, tpa: tpParts[1] || 0,
+            ftm: ftParts[0] || 0, fta: ftParts[1] || 0,
+            stl: parseInt(stats[idxStl] || 0, 10) || 0,
+            blk: parseInt(stats[idxBlk] || 0, 10) || 0,
+            to: parseInt(stats[idxTo] || 0, 10) || 0,
+            pf: parseInt(stats[idxPf] || 0, 10) || 0
+          });
+        }
+      }
+    }
+    if (parsed.length > 0) {
+      parsed.sort((a, b) => b.rawDate - a.rawDate);
+      pObj.games = parsed.slice(0, 20);
+      if (typeof playerGamelogCache !== "undefined" && pObj.id) {
+        playerGamelogCache.set(String(pObj.id), JSON.parse(JSON.stringify(pObj)));
+      }
+    }
+  }
+
+  const __anResolveInFlight = new Map();
 
   async function __resolvePlayerForAnalyze(playerName) {
     const variants = __buildNameVariantsForAnalyze(playerName);
     const cleanName = variants[0] || String(playerName || "").trim();
+    const cacheKey = normName(cleanName).replace(/\s+/g, "");
+
+    const fallbackSet = new Set(Object.values(FALLBACK_PLAYERS || {}));
+    const isFreshEnough = (p) => p && !fallbackSet.has(p) && Array.isArray(p.games) && p.games.length >= 10;
 
     for (const v of variants) {
       const cached = findCachedPlayerByIdOrName("", v);
-      if (cached && Array.isArray(cached.games) && cached.games.length >= 5) {
+      if (isFreshEnough(cached)) {
         return cached;
       }
     }
 
-    for (const v of variants) {
-      try {
-        const q = encodeURIComponent(v);
-        const res = await fetchFreshJson("https://site.web.api.espn.com/apis/common/v3/search?query=" + q + "&limit=5&type=player&sport=basketball&league=nba");
-        const items = Array.isArray(res?.items) ? res.items : [];
-        const best = items.find(it => it && it.id) || null;
-        if (!best) continue;
-        const pObj = {
-          id: String(best.id),
-          name: best.displayName || v,
-          team: best.teamRelationships?.[0]?.core?.abbreviation || "",
-          pos: "",
-          games: []
-        };
-        await fetchLivePlayerGamelog(pObj);
-        if (Array.isArray(pObj.games) && pObj.games.length > 0) {
-          return pObj;
-        }
-      } catch (_) {}
+    if (cacheKey && __anResolveInFlight.has(cacheKey)) {
+      return await __anResolveInFlight.get(cacheKey);
     }
 
-    const fallbackCached = findCachedPlayerByIdOrName("", cleanName) || findCachedPlayerByIdOrName("", playerName);
-    return fallbackCached || null;
+    const job = (async () => {
+      for (const v of variants) {
+        try {
+          const best = await __searchEspnAthleteForAnalyze(v);
+          if (!best || !best.id) continue;
+          const cachedById = findCachedPlayerByIdOrName(best.id, best.name || v);
+          if (isFreshEnough(cachedById)) {
+            return cachedById;
+          }
+          const pObj = {
+            id: String(best.id),
+            name: best.name || v,
+            team: best.team || "",
+            pos: "",
+            games: []
+          };
+          await __fetchGamelogFallbackForAnalyze(pObj);
+          if (Array.isArray(pObj.games) && pObj.games.length > 0) {
+            return pObj;
+          }
+        } catch (_) {}
+      }
+      return findCachedPlayerByIdOrName("", cleanName) || findCachedPlayerByIdOrName("", playerName) || null;
+    })();
+
+    if (cacheKey) __anResolveInFlight.set(cacheKey, job);
+    try {
+      return await job;
+    } finally {
+      if (cacheKey) __anResolveInFlight.delete(cacheKey);
+    }
   }
 
   async function __evaluateLegRealTime(leg) {
     const cleanedLegPlayer = __cleanAnalyzePlayerName(leg.player) || leg.player;
     const inj = __getInjuryBadgeInfo(cleanedLegPlayer);
     const pObj = await __resolvePlayerForAnalyze(leg.player);
-    const games = Array.isArray(pObj?.games) ? pObj.games : [];
+    const rawGames = Array.isArray(pObj?.games) ? pObj.games : [];
+    const playedGames = rawGames.filter(g => (Number(g?.min) || 0) > 0);
+    const games = playedGames.length > 0 ? playedGames : rawGames;
     const statKey = leg.statKey || "pts";
     const line = Number(leg.line || 0.5);
     const dir = leg.dir === "under" ? "under" : "over";
@@ -26219,6 +26408,12 @@
     resArea.innerHTML = __ssSkeleton("analyze", "Cruzando lesões ao vivo e histórico L5 / L10 / L20...");
     await __loadLiveInjuriesMap(false);
 
+    // Pré-resolve atletas únicos em lotes paralelos de 4 (muito mais rápido em bilhetes com 10+ pernas)
+    const uniqueNames = Array.from(new Set(__anParsedLegs.map(l => __cleanAnalyzePlayerName(l.player) || l.player).filter(Boolean)));
+    for (let i = 0; i < uniqueNames.length; i += 4) {
+      const batch = uniqueNames.slice(i, i + 4);
+      await Promise.allSettled(batch.map(nm => __resolvePlayerForAnalyze(nm)));
+    }
     const evaluated = [];
     for (const leg of __anParsedLegs) {
       evaluated.push(await __evaluateLegRealTime(leg));
