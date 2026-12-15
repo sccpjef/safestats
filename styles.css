@@ -14240,3 +14240,14 @@ html, body {
   width: 15px !important;
   height: 15px !important;
 }
+
+/* ============================================================================
+   SAFESTATS V85 — RESPIRO NO TOPO PARA O LOGO SAIR DA SOMBRA DA STATUS BAR iOS
+   ============================================================================ */
+.top-sticky-wrap {
+  padding-top: calc(var(--safe-top) + 12px) !important;
+}
+.topbar {
+  padding: 6px 14px 8px !important;
+  min-height: 42px !important;
+}
