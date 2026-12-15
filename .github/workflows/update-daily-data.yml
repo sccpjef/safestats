@@ -1,9 +1,11 @@
-name: Atualizar Dados Diários (Tracking + Temporada + Tendências)
+name: Atualizar Dados Diários (Tracking + Rodada + Tendências)
 
 on:
   schedule:
-    # Roda todo dia às 08:00 BRT (11:00 UTC)
-    - cron: "0 11 * * *"
+    # 11:00 BRT (14:00 UTC) — grade do dia + tracking óptico + tendências
+    - cron: "0 14 * * *"
+    # 18:00 BRT (21:00 UTC) — pré-aquecimento com elencos e lesões antes dos jogos
+    - cron: "0 21 * * *"
   workflow_dispatch:
 
 permissions:
@@ -25,7 +27,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Atualizar tracking.json (NBA Optical Tracking)
+      - name: Atualizar tracking.json (NBA Optical Tracking automático)
         run: python3 atualizar_tracking.py 14
         continue-on-error: true
 
@@ -33,7 +35,7 @@ jobs:
         run: python3 atualizar_dados.py --all
         continue-on-error: true
 
-      - name: Enviar atualizações para o GitHub (dispara deploy no Netlify)
+      - name: Enviar atualizações para o GitHub (dispara deploy na Cloudflare)
         run: |
           git config user.name "SafeStats Bot"
           git config user.email "bot@safestats.local"

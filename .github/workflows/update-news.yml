@@ -1,32 +1,41 @@
-name: Atualizar Notícias e Tendências (A cada 1h)
+name: Atualizar Notícias NBA e Lesões
 
 on:
   schedule:
-    # Roda a cada 1 hora para manter Notícias e @UnderdogNBA sempre frescos
-    - cron: "0 * * * *"
+    # A cada 30 min na janela nobre da NBA (18h às 01h BRT = 21h às 04h UTC)
+    - cron: "*/30 21-23,0-4 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: safestats-news
+  cancel-in-progress: false
 
 jobs:
   update-news:
     runs-on: ubuntu-latest
     steps:
       - name: Baixar repositório
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Configurar Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.11"
 
-      - name: Gerar news.json
+      - name: Gerar news.json (NBA Brasil + Lesões oficiais)
         run: python3 atualizar_dados.py --news
+        continue-on-error: true
 
       - name: Enviar news.json para o GitHub
         run: |
           git config user.name "SafeStats Bot"
           git config user.email "bot@safestats.local"
           git add news.json
-          git diff --staged --quiet || (git commit -m "chore: atualizar news.json" && git push)
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: atualizar news.json"
+            git pull --rebase origin main
+            git push
+          fi
