@@ -18,6 +18,7 @@ concurrency:
 jobs:
   update-daily:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v5
@@ -27,13 +28,13 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Atualizar tracking.json com Retry automático (até 3x)
+      - name: Atualizar tracking.json com retry automático (até 3x)
         run: |
           for attempt in 1 2 3; do
             echo "[Tracking] Tentativa $attempt/3..."
             if python3 atualizar_tracking.py 14; then
               echo "[Tracking] Concluído com sucesso."
-              break
+              exit 0
             fi
             if [ "$attempt" -lt 3 ]; then
               wait_s=$((attempt * 20))
@@ -41,15 +42,17 @@ jobs:
               sleep "$wait_s"
             fi
           done
+          echo "[Tracking] Falhou após 3 tentativas; mantendo dados anteriores." >&2
+          exit 1
         continue-on-error: true
 
-      - name: Gerar schedule.json, trends.json e news.json com Retry automático (até 3x)
+      - name: Gerar schedule.json, trends.json e news.json com retry automático (até 3x)
         run: |
           for attempt in 1 2 3; do
             echo "[Dados] Tentativa $attempt/3..."
             if python3 atualizar_dados.py --all; then
               echo "[Dados] Concluído com sucesso."
-              break
+              exit 0
             fi
             if [ "$attempt" -lt 3 ]; then
               wait_s=$((attempt * 15))
@@ -57,19 +60,39 @@ jobs:
               sleep "$wait_s"
             fi
           done
+          echo "[Dados] Falhou após 3 tentativas; mantendo dados anteriores." >&2
+          exit 1
         continue-on-error: true
 
       - name: Watchdog — Validar integridade dos JSONs antes do deploy
         run: python3 validar_dados.py tracking.json schedule.json trends.json news.json
 
-      - name: Enviar atualizações aprovadas para o GitHub (dispara deploy na Cloudflare)
+      - name: Commit e push com retry (dispara deploy na Cloudflare)
         run: |
           git config user.name "SafeStats Bot"
           git config user.email "bot@safestats.local"
-          git add tracking.json schedule.json trends.json news.json 2>/dev/null || true
-          git status --short
-          if ! git diff --staged --quiet; then
-            git commit -m "chore: atualizar dados diarios NBA (watchdog ok)"
-            git pull --rebase origin main
-            git push
+
+          for f in tracking.json schedule.json trends.json news.json; do
+            if [ -f "$f" ]; then
+              git add "$f"
+            fi
+          done
+
+          if git diff --staged --quiet; then
+            echo "Nenhuma alteração aprovada para publicar."
+            exit 0
           fi
+
+          git commit -m "chore: atualizar dados diarios NBA (watchdog ok)"
+
+          for attempt in 1 2 3; do
+            if git pull --rebase --autostash origin main && git push; then
+              echo "Publicado com sucesso (tentativa $attempt)."
+              exit 0
+            fi
+            echo "Push falhou (tentativa $attempt). Tentando novamente..."
+            sleep $((attempt * 10))
+          done
+
+          echo "Não foi possível publicar após 3 tentativas." >&2
+          exit 1

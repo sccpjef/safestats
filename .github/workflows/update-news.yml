@@ -16,6 +16,7 @@ concurrency:
 jobs:
   update-news:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v5
@@ -25,13 +26,13 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Gerar news.json com Retry automático (até 3x)
+      - name: Gerar news.json com retry automático (até 3x)
         run: |
           for attempt in 1 2 3; do
             echo "[News] Tentativa $attempt/3..."
             if python3 atualizar_dados.py --news; then
               echo "[News] Concluído com sucesso."
-              break
+              exit 0
             fi
             if [ "$attempt" -lt 3 ]; then
               wait_s=$((attempt * 15))
@@ -39,18 +40,37 @@ jobs:
               sleep "$wait_s"
             fi
           done
+          echo "[News] Falhou após 3 tentativas; mantendo dados anteriores." >&2
+          exit 1
         continue-on-error: true
 
       - name: Watchdog — Validar news.json antes do deploy
         run: python3 validar_dados.py news.json
 
-      - name: Enviar news.json aprovado para o GitHub
+      - name: Commit e push com retry
         run: |
           git config user.name "SafeStats Bot"
           git config user.email "bot@safestats.local"
-          git add news.json 2>/dev/null || true
-          if ! git diff --staged --quiet; then
-            git commit -m "chore: atualizar news.json (watchdog ok)"
-            git pull --rebase origin main
-            git push
+
+          if [ -f news.json ]; then
+            git add news.json
           fi
+
+          if git diff --staged --quiet; then
+            echo "Nenhuma alteração aprovada para publicar."
+            exit 0
+          fi
+
+          git commit -m "chore: atualizar news.json (watchdog ok)"
+
+          for attempt in 1 2 3; do
+            if git pull --rebase --autostash origin main && git push; then
+              echo "Publicado com sucesso (tentativa $attempt)."
+              exit 0
+            fi
+            echo "Push falhou (tentativa $attempt). Tentando novamente..."
+            sleep $((attempt * 10))
+          done
+
+          echo "Não foi possível publicar após 3 tentativas." >&2
+          exit 1
