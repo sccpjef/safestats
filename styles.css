@@ -13214,3 +13214,68 @@ button:active:not(:disabled),
 .sf-match-row {
   overflow: visible !important;
 }
+
+/* ============================================================================
+   SAFESTATS V76 — PTR ELÁSTICO, BOTTOM SHEET GESTURE & SKELETON SHIMMER
+   ============================================================================ */
+#ptrIndicator {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, background-color 0.2s ease;
+  will-change: transform, opacity;
+}
+#ptrIndicator.is-dragging {
+  transition: none !important;
+}
+
+/* Física suave dos Bottom Sheets ao arrastar para fechar */
+.md-modal-sheet,
+.lp-sheet,
+.tr-filter-sheet,
+.nw-reader-sheet,
+.odds-modal-card {
+  will-change: transform;
+}
+.md-modal-sheet.is-dragging,
+.lp-sheet.is-dragging,
+.tr-filter-sheet.is-dragging,
+.nw-reader-sheet.is-dragging,
+.odds-modal-card.is-dragging {
+  transition: none !important;
+}
+.md-modal-sheet.is-spring-back,
+.lp-sheet.is-spring-back,
+.tr-filter-sheet.is-spring-back,
+.nw-reader-sheet.is-spring-back,
+.odds-modal-card.is-spring-back {
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+.md-modal-sheet.is-closing-glide,
+.lp-sheet.is-closing-glide,
+.tr-filter-sheet.is-closing-glide,
+.nw-reader-sheet.is-closing-glide,
+.odds-modal-card.is-closing-glide {
+  transition: transform 0.19s cubic-bezier(0.4, 0, 1, 1) !important;
+}
+.is-sheet-dragging {
+  opacity: var(--sheet-drag-alpha, 1);
+  transition: none !important;
+}
+
+/* Alça visual (drag handle) mais nítida nos Bottom Sheets */
+.ss-sheet-handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.38);
+  transition: background-color 0.18s ease, width 0.18s ease;
+}
+.is-dragging .ss-sheet-handle {
+  width: 48px;
+  background: rgba(52, 211, 153, 0.72);
+}
+
+/* Skeleton shimmer mais suave e orgânico */
+.ss-skel-el {
+  background: linear-gradient(90deg, rgba(20, 27, 40, 0.95) 20%, rgba(37, 50, 72, 0.92) 50%, rgba(20, 27, 40, 0.95) 80%) !important;
+  background-size: 220% 100% !important;
+  animation: ssShimmer 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite !important;
+}

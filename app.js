@@ -405,6 +405,42 @@
   let currentStat = "pts"; // pts, reb, ast, pra, pr, pa, two, three, dd
   let currentLine = 17.5;
   let venueFilter = "all"; // all, home, away
+  // ===== V76: CACHE LOCAL INTELIGENTE (STALE-WHILE-REVALIDATE) =====
+  const __ssSmartCache = (() => {
+    const PREFIX = "ss_sc76_";
+    const get = (key, maxAgeMs = 6 * 3600 * 1000) => {
+      try {
+        const raw = localStorage.getItem(PREFIX + key);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return null;
+        if (maxAgeMs > 0 && parsed.ts && (Date.now() - parsed.ts) > maxAgeMs) return null;
+        return parsed.data;
+      } catch (_) {
+        return null;
+      }
+    };
+    const set = (key, data) => {
+      try {
+        const payload = JSON.stringify({ ts: Date.now(), data });
+        localStorage.setItem(PREFIX + key, payload);
+        return true;
+      } catch (_) {
+        // QuotaExceeded: limpa chaves antigas do SmartCache e tenta novamente
+        try {
+          Object.keys(localStorage).forEach(k => {
+            if (k.startsWith(PREFIX)) localStorage.removeItem(k);
+          });
+          localStorage.setItem(PREFIX + key, JSON.stringify({ ts: Date.now(), data }));
+          return true;
+        } catch (__) {
+          return false;
+        }
+      }
+    };
+    return { get, set };
+  })();
+
   let gamesData = [];
   try {
     const cachedToday = JSON.parse(localStorage.getItem("nba_pro_today_games_v1") || "null");
@@ -956,9 +992,10 @@
   let __nwActiveCat = "all";
   let __nwInjScope = "today";
   let __nwInjStatusFilter = "all";
-  let __nwArticles = [];
-  let __nwUnderdogPosts = [];
-  let __nwInjuriesList = [];
+  const __nwCachedBoot = __ssSmartCache.get("news_bundle", 3 * 3600 * 1000);
+  let __nwArticles = Array.isArray(__nwCachedBoot?.articles) ? __nwCachedBoot.articles : [];
+  let __nwUnderdogPosts = Array.isArray(__nwCachedBoot?.underdog) ? __nwCachedBoot.underdog : [];
+  let __nwInjuriesList = Array.isArray(__nwCachedBoot?.injuries) ? __nwCachedBoot.injuries : [];
   let __nwLastFetchTs = 0;
   let __nwLoading = false;
   let __nwAutoTrInFlight = false;
@@ -2198,6 +2235,13 @@
     try {
       await Promise.allSettled([pUnderdog, pGe, pBrRss, pPtApi, pInj]);
       __nwLastFetchTs = Date.now();
+      if (__nwArticles.length || __nwUnderdogPosts.length || __nwInjuriesList.length) {
+        __ssSmartCache.set("news_bundle", {
+          articles: __nwArticles.slice(0, 35),
+          underdog: __nwUnderdogPosts.slice(0, 35),
+          injuries: __nwInjuriesList.slice(0, 60)
+        });
+      }
       const nowStr = new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
       if ($("nwFeedSubKicker")) $("nwFeedSubKicker").textContent = `NBA Brasil • @UnderdogNBA • ${nowStr}`;
     } finally {
@@ -3673,45 +3717,129 @@
     return `<div class="ss-skel-box">${gRow}${gRow}${gRow}${capHtml}</div>`;
   }
 
-  function __bindBottomSheetSwipe(backdropId, sheetId, handleId, onCloseFn) {
+  function __bindBottomSheetSwipe(backdropId, sheetId, handleId, onCloseFn, extraDragSelector = "") {
     const backdrop = $(backdropId);
     const sheet = $(sheetId);
     const handle = $(handleId);
-    if (!backdrop || !sheet || !handle || handle.dataset.swipeBound === "1") return;
-    handle.dataset.swipeBound = "1";
-    let startY = 0;
-    let deltaY = 0;
-    let dragging = false;
+    if (!backdrop || !sheet || sheet.dataset.bsSwipeBound === "1") return;
+    sheet.dataset.bsSwipeBound = "1";
+
+    let startX = 0, startY = 0, startTs = 0, deltaY = 0;
+    let lockMode = ""; // "" | "drag" | "ignore"
+    let reachedThreshold = false;
+
+    const getScrollContainer = (target) => {
+      let cur = target;
+      while (cur && cur !== sheet && cur !== document.body) {
+        if (cur.scrollHeight > cur.clientHeight + 4) {
+          const ov = window.getComputedStyle(cur).overflowY;
+          if (ov === "auto" || ov === "scroll") return cur;
+        }
+        cur = cur.parentElement;
+      }
+      return sheet.scrollHeight > sheet.clientHeight + 4 ? sheet : null;
+    };
+
+    const canStartDrag = (target) => {
+      if (!target) return false;
+      if (target.closest("input, textarea, select, [data-no-sheet-drag]")) return false;
+      if (handle && (target === handle || handle.contains(target))) return true;
+      if (extraDragSelector && target.closest(extraDragSelector)) return true;
+      const scroller = getScrollContainer(target);
+      return !scroller || scroller.scrollTop <= 2;
+    };
 
     const onStart = (e) => {
+      if (!backdrop.classList.contains("open")) return;
+      if (e.touches && e.touches.length !== 1) return;
+      if (!canStartDrag(e.target)) return;
       const pt = e.touches ? e.touches[0] : e;
+      startX = pt.clientX;
       startY = pt.clientY;
+      startTs = Date.now();
       deltaY = 0;
-      dragging = true;
-      sheet.classList.add("is-dragging");
+      lockMode = "";
+      reachedThreshold = false;
     };
+
     const onMove = (e) => {
-      if (!dragging) return;
+      if (!startTs || lockMode === "ignore") return;
       const pt = e.touches ? e.touches[0] : e;
-      deltaY = Math.max(0, pt.clientY - startY);
-      sheet.style.transform = `translateY(${deltaY}px)`;
+      const dx = pt.clientX - startX;
+      const dy = pt.clientY - startY;
+
+      if (!lockMode) {
+        if (dy < -6 || Math.abs(dx) > Math.abs(dy) * 1.15) {
+          lockMode = "ignore";
+          return;
+        }
+        if (dy > 8) {
+          lockMode = "drag";
+          sheet.classList.add("is-dragging");
+          backdrop.classList.add("is-sheet-dragging");
+        } else {
+          return;
+        }
+      }
+
       if (e.cancelable) e.preventDefault();
+      deltaY = Math.max(0, dy - 6);
+      const sheetH = Math.max(320, sheet.offsetHeight || window.innerHeight * 0.8);
+      const progress = Math.min(1, deltaY / sheetH);
+      const bgAlpha = Math.max(0.12, 1 - progress * 0.78);
+
+      if (deltaY >= 95 && !reachedThreshold) {
+        reachedThreshold = true;
+        if (typeof __tapHaptic === "function") __tapHaptic(7);
+      } else if (deltaY < 95 && reachedThreshold) {
+        reachedThreshold = false;
+      }
+
+      sheet.style.transform = `translate3d(0, ${deltaY.toFixed(1)}px, 0)`;
+      backdrop.style.setProperty("--sheet-drag-alpha", bgAlpha.toFixed(3));
     };
-    const onEnd = () => {
-      if (!dragging) return;
-      dragging = false;
+
+    const onEnd = (cancelled = false) => {
+      if (!startTs) return;
+      const wasDragging = lockMode === "drag";
+      const elapsed = Math.max(1, Date.now() - startTs);
+      const velocity = deltaY / elapsed;
+      startTs = 0;
+      lockMode = "";
       sheet.classList.remove("is-dragging");
-      sheet.style.transform = "";
-      if (deltaY > 85) {
-        if (typeof onCloseFn === "function") onCloseFn();
-        else backdrop.classList.remove("open");
+      backdrop.classList.remove("is-sheet-dragging");
+      backdrop.style.removeProperty("--sheet-drag-alpha");
+
+      if (!wasDragging) {
+        sheet.style.transform = "";
+        return;
+      }
+
+      const shouldClose = !cancelled && (deltaY >= 95 || (deltaY >= 42 && velocity >= 0.45));
+      if (shouldClose) {
+        if (typeof __tapHaptic === "function") __tapHaptic(10);
+        sheet.classList.add("is-closing-glide");
+        sheet.style.transform = "translate3d(0, 100%, 0)";
+        setTimeout(() => {
+          sheet.classList.remove("is-closing-glide");
+          sheet.style.transform = "";
+          if (typeof onCloseFn === "function") onCloseFn();
+          else backdrop.classList.remove("open");
+        }, 190);
+      } else {
+        sheet.classList.add("is-spring-back");
+        sheet.style.transform = "translate3d(0, 0, 0)";
+        setTimeout(() => {
+          sheet.classList.remove("is-spring-back");
+          sheet.style.transform = "";
+        }, 260);
       }
     };
 
-    handle.addEventListener("touchstart", onStart, { passive: true });
-    handle.addEventListener("touchmove", onMove, { passive: false });
-    handle.addEventListener("touchend", onEnd, { passive: true });
-    handle.addEventListener("touchcancel", onEnd, { passive: true });
+    sheet.addEventListener("touchstart", onStart, { passive: true });
+    sheet.addEventListener("touchmove", onMove, { passive: false });
+    sheet.addEventListener("touchend", () => onEnd(false), { passive: true });
+    sheet.addEventListener("touchcancel", () => onEnd(true), { passive: true });
   }
 
   const __teamNextGameCache = new Map();
@@ -6540,7 +6668,7 @@
         panel.classList.add("open");
         panel.dataset.activeTeam = teamKey;
         if (statusEl) statusEl.textContent = `Carregando jogadores de ${teamKey}...`;
-        gridEl.innerHTML = "";
+        gridEl.innerHTML = `<div class="ss-skel-pills" style="grid-template-columns:repeat(3,1fr); width:100%;"><div class="ss-skel-el ss-skel-pill"></div><div class="ss-skel-el ss-skel-pill"></div><div class="ss-skel-el ss-skel-pill"></div></div>`;
 
         const normTk = normName(teamKey);
         let candidates = (trendsPool || []).filter(p => {
@@ -6875,7 +7003,11 @@
   let trendWithOutOnly = true;
   let __trLastAutoSyncTs = 0;
   let __trTotalUniverseCount = 0;
-  let trendsPool = Object.values(FALLBACK_PLAYERS).map(p => JSON.parse(JSON.stringify(p)));
+  let trendsPool = (() => {
+    const cached = __ssSmartCache.get("trends_pool", 6 * 3600 * 1000);
+    if (Array.isArray(cached) && cached.length >= 15) return cached;
+    return Object.values(FALLBACK_PLAYERS).map(p => JSON.parse(JSON.stringify(p)));
+  })();
   let trendsSyncInFlight = false;
   const teamOutPlayersMap = new Map(); // teamAbbr -> [{ id, name, shortName, pos, status }]
 
@@ -7693,6 +7825,13 @@
 
       trendsPool = [...activePool, ...benchPool];
       const totalWithGames = trendsPool.filter(p => p.games && p.games.length >= 3).length;
+      if (totalWithGames >= 10) {
+        const compactPool = trendsPool.slice(0, 140).map(p => ({
+          id: p.id, name: p.name, team: p.team, pos: p.pos, headshot: p.headshot,
+          injury: p.injury, games: Array.isArray(p.games) ? p.games.slice(0, 20) : []
+        }));
+        __ssSmartCache.set("trends_pool", compactPool);
+      }
 
       if ($("trSourceLabel")) {
         $("trSourceLabel").textContent = activePool.length > 0
@@ -10732,7 +10871,7 @@
           </div>
 
           ${mp.loading ? `
-            <div class="empty-state" style="padding:24px 8px;">Carregando últimos 6 jogos do atleta...</div>
+            ${__ssSkeleton("bars", "Carregando últimos 6 jogos do atleta...")}
           ` : !chrono6.length ? `
             <div class="empty-state" style="padding:20px 8px;">Sem histórico recente disponível para este atleta.</div>
           ` : `
@@ -11885,7 +12024,9 @@
         // Impede o elástico nativo do iOS de cancelar o gesto enquanto puxa para baixo no topo
         if (e.cancelable) e.preventDefault();
 
-        ptrPull = Math.min(92, (dy - 10) * 0.56);
+                const rawDy = Math.max(0, dy - 10);
+        // Curva elástica (rubber-band) estilo iOS nativo
+        ptrPull = 96 * (1 - Math.exp(-rawDy / 140));
         const isReady = ptrPull >= PTR_THRESHOLD;
         if (isReady && !ptrWasReady) {
           ptrWasReady = true;
@@ -11894,14 +12035,18 @@
           ptrWasReady = false;
         }
 
-        ptrEl.classList.add("visible", "is-dragging");
-        ptrEl.classList.toggle("is-ready", isReady);
-        const yPos = Math.round(ptrPull - 10);
-        const deg = Math.round(ptrPull * 4.2);
-        const sc = isReady ? 1 : Math.min(1, 0.88 + (ptrPull / PTR_THRESHOLD) * 0.12);
-        ptrEl.style.transform = `translate3d(-50%, ${yPos}px, 0) scale(${sc.toFixed(2)})`;
-        const svgEl = ptrEl.querySelector(".ss-ptr-svg");
-        if (svgEl) svgEl.style.transform = `rotate(${deg}deg)`;
+        const yPos = (ptrPull - 10).toFixed(1);
+        const deg = (ptrPull * 3.8).toFixed(1);
+        const sc = (isReady ? 1.04 : Math.min(1, 0.84 + (ptrPull / PTR_THRESHOLD) * 0.16)).toFixed(3);
+        const applyPtrFrame = () => {
+          ptrEl.classList.add("visible", "is-dragging");
+          ptrEl.classList.toggle("is-ready", isReady);
+          ptrEl.style.transform = `translate3d(-50%, ${yPos}px, 0) scale3d(${sc}, ${sc}, 1)`;
+          const svgEl = ptrEl.querySelector(".ss-ptr-svg");
+          if (svgEl) svgEl.style.transform = `rotate(${deg}deg)`;
+        };
+        if (typeof requestAnimationFrame === "function") requestAnimationFrame(applyPtrFrame);
+        else applyPtrFrame();
       }, { passive: false });
 
       document.addEventListener("touchend", finishPullGesture, { passive: true });
@@ -16802,9 +16947,14 @@
   }
 
   const __initAllBottomSheets = () => {
-    __bindBottomSheetSwipe("shareCardModal", "shareCardSheet", "shareCardHandle", () => __scCloseModal());
-    __bindBottomSheetSwipe("trendsFilterModal", "trFilterSheet", "trFilterHandle", () => __closeTrendsFilterModal());
-    __bindBottomSheetSwipe("newsReaderModal", "nwReaderSheet", "nwReaderHandle", () => __closeNewsReader());
+    __bindBottomSheetSwipe("shareCardModal", "shareCardSheet", "shareCardHandle", () => __scCloseModal(), ".odds-modal-hdr");
+    __bindBottomSheetSwipe("trendsFilterModal", "trFilterSheet", "trFilterHandle", () => __closeTrendsFilterModal(), ".tr-fs-hdr");
+    __bindBottomSheetSwipe("newsReaderModal", "nwReaderSheet", "nwReaderHandle", () => __closeNewsReader(), ".tr-fs-hdr");
+    __bindBottomSheetSwipe("matchDetailModal", "mdModalSheet", "mdSheetHandle", () => {
+      if (typeof closeMatchModal === "function") closeMatchModal();
+      else $("matchDetailModal")?.classList.remove("open");
+    }, ".md-lux-stage");
+    __bindBottomSheetSwipe("livePlayerSheetModal", "lpSheetCard", "lpSheetHandle", () => __lpCloseModal(), ".lp-header");
     __bindLivePlayerFullScreenInteractions();
     __bindFullScreenMatchSwipeBack();
   };
