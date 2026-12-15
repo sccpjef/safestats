@@ -1507,7 +1507,7 @@
       position: absolute;
       left: 0; width: 26px;
       text-align: right;
-      font-size: 9px; font-weight: 700; color: #64748B;
+      font-size: 9px; font-weight: 700; color: #8B97A8;
       transform: translateY(-50%);
     }
     .sh-min-svg {
@@ -3908,7 +3908,7 @@
       width: 28px !important;
       font-size: 11px !important;
       font-weight: 700 !important;
-      color: #6B7280 !important;
+      color: #7C8698 !important;
     }
     .sh-min-svg {
       left: 40px !important;
@@ -4403,7 +4403,7 @@
       color: #9CA3AF;
     }
     .tr-odd-pill.is-empty span {
-      color: #6B7280;
+      color: #7C8698;
     }
 
     /* Modal de Odds Reais */
@@ -5173,7 +5173,7 @@
     }
     .tm-live-score-sep {
       font-size: 16px;
-      color: #6B7280;
+      color: #7C8698;
       font-weight: 800;
     }
     .tm-live-qtable {
@@ -6932,7 +6932,7 @@
     .ss-to-mid-lbl {
       font-size: 8.5px;
       font-weight: 800;
-      color: #6B7280;
+      color: #7C8698;
       text-transform: uppercase;
       letter-spacing: 0.5px;
       text-align: center;
@@ -8847,7 +8847,7 @@
       font-weight: 800;
       letter-spacing: 0.9px;
       text-transform: uppercase;
-      color: #6B7280;
+      color: #7C8698;
       line-height: 1.1;
     }
     .tm-app-title {
@@ -8925,7 +8925,7 @@
       transform: translateY(-50%);
       width: 16px;
       height: 16px;
-      color: #6B7280;
+      color: #7C8698;
       pointer-events: none;
       display: grid;
       place-items: center;
@@ -8953,7 +8953,7 @@
       transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
     }
     #tmSearchInput.tm-search-inp::placeholder {
-      color: #64748B;
+      color: #8B97A8;
       font-weight: 500;
     }
     #tmSearchInput.tm-search-inp:focus {
@@ -9018,7 +9018,7 @@
     #tmConfFilters.tm-conf-segmented .chip small {
       font-size: 10.5px;
       font-weight: 700;
-      opacity: 0.72;
+      opacity: 1;
     }
     #tmConfFilters.tm-conf-segmented .chip.active {
       background: linear-gradient(180deg, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0.1) 100%) !important;
@@ -9078,7 +9078,7 @@
     #tmTeamsGrid .tm-tile-sub {
       font-size: 10px;
       font-weight: 700;
-      color: #6B7280;
+      color: #7C8698;
       letter-spacing: 0.45px;
       line-height: 1.1;
       font-variant-numeric: tabular-nums;
@@ -9119,7 +9119,7 @@
       font-weight: 800;
       letter-spacing: 0.9px;
       text-transform: uppercase;
-      color: #6B7280;
+      color: #7C8698;
       line-height: 1.1;
     }
     .tk-app-title {
@@ -9132,7 +9132,7 @@
     #liveBoxScoreStatus.tk-sync-sub {
       font-size: 10.5px;
       font-weight: 600;
-      color: #6B7280;
+      color: #7C8698;
       line-height: 1.2;
       margin-top: 1px;
       font-variant-numeric: tabular-nums;
@@ -9232,7 +9232,7 @@
     .tk-wr-txt {
       font-size: 10.5px;
       font-weight: 700;
-      color: #6B7280;
+      color: #7C8698;
       font-variant-numeric: tabular-nums;
     }
 
@@ -9269,7 +9269,7 @@
       font-weight: 800 !important;
       letter-spacing: 0.65px;
       text-transform: uppercase;
-      color: #6B7280 !important;
+      color: #7C8698 !important;
     }
 
     /* Botões de Ação Diretos (sem caixa externa pesada) */
@@ -9462,7 +9462,7 @@
       font-weight: 800;
       letter-spacing: 0.85px;
       text-transform: uppercase;
-      color: #6B7280;
+      color: #7C8698;
       line-height: 1.1;
       white-space: nowrap;
       overflow: hidden;
@@ -9484,7 +9484,7 @@
     #trSourceLabel.tr-src-sub {
       font-size: 10px !important;
       font-weight: 700 !important;
-      color: #6B7280 !important;
+      color: #7C8698 !important;
       background: transparent !important;
       border: none !important;
       padding: 0 !important;
@@ -9908,7 +9908,7 @@
     .tr-fs-tg-sub {
       font-size: 10.5px;
       font-weight: 600;
-      color: #6B7280;
+      color: #7C8698;
       line-height: 1.25;
     }
     .tr-fs-pills-row {
@@ -9990,7 +9990,7 @@
       font-weight: 800;
       letter-spacing: 0.9px;
       text-transform: uppercase;
-      color: #6B7280;
+      color: #7C8698;
       line-height: 1.1;
     }
     .an-app-title {
@@ -10088,7 +10088,7 @@
       display: block;
       font-size: 10px !important;
       font-weight: 600 !important;
-      color: #64748B !important;
+      color: #8B97A8 !important;
       margin-top: 1px !important;
       line-height: 1.15;
     }
@@ -10140,7 +10140,7 @@
     #anFmtRow .an-fmt-btn small {
       font-size: 9.5px !important;
       font-weight: 600 !important;
-      color: #64748B !important;
+      color: #8B97A8 !important;
       line-height: 1.1;
       margin-top: 1px !important;
     }
@@ -10608,7 +10608,7 @@
       font-weight: 800;
       letter-spacing: 0.9px;
       text-transform: uppercase;
-      color: #6B7280;
+      color: #7C8698;
       line-height: 1.1;
     }
     .pl-app-title {
@@ -10664,7 +10664,7 @@
     }
     #playerSearchCard .search-lupa {
       left: 13px !important;
-      color: #6B7280 !important;
+      color: #7C8698 !important;
     }
     #playerSearchCard .search-lupa svg {
       width: 15px !important;
@@ -10683,7 +10683,7 @@
       transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease !important;
     }
     #playerSearch.search-input::placeholder {
-      color: #64748B !important;
+      color: #8B97A8 !important;
       font-weight: 500 !important;
     }
     #playerSearch.search-input:focus {
@@ -11435,7 +11435,7 @@
       font-weight: 800;
       letter-spacing: 0.9px;
       text-transform: uppercase;
-      color: #6B7280;
+      color: #7C8698;
       line-height: 1.1;
     }
     .nw-app-title {
@@ -11716,7 +11716,7 @@
     .nw-time {
       font-size: 10.5px;
       font-weight: 700;
-      color: #64748B;
+      color: #8B97A8;
       font-variant-numeric: tabular-nums;
     }
     .nw-team-mini {
@@ -12208,7 +12208,7 @@
     .nw-x-handle {
       font-size: 11px;
       font-weight: 700;
-      color: #64748B;
+      color: #8B97A8;
       white-space: nowrap;
     }
     .nw-x-text {
@@ -12284,13 +12284,13 @@
     .nw-x-handle {
       font-size: 11.5px !important;
       font-weight: 600 !important;
-      color: #6B7280 !important;
+      color: #7C8698 !important;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
     .nw-x-dot-sep {
-      color: #6B7280;
+      color: #7C8698;
       font-size: 11px;
       font-weight: 700;
       flex-shrink: 0;
@@ -12537,7 +12537,7 @@
       font-weight: 800;
       letter-spacing: 0.85px;
       text-transform: uppercase;
-      color: #6B7280;
+      color: #7C8698;
       line-height: 1.1;
     }
     .sh-subcard-title {
@@ -12761,7 +12761,7 @@
       font-weight: 800;
       letter-spacing: 0.8px;
       text-transform: uppercase;
-      color: #64748B;
+      color: #8B97A8;
     }
     .sh-alerts-divider::after {
       content: "";
@@ -13017,7 +13017,7 @@ button:active:not(:disabled),
 .sf-time-main {
   font-size: 11px !important;
   font-weight: 700 !important;
-  color: #64748B !important;
+  color: #8B97A8 !important;
   font-variant-numeric: tabular-nums;
 }
 .sf-time-status {
@@ -13085,7 +13085,7 @@ button:active:not(:disabled),
   font-weight: 700 !important;
 }
 .sf-score-line.is-muted {
-  color: #64748B !important;
+  color: #8B97A8 !important;
   font-weight: 700 !important;
 }
 
@@ -13415,7 +13415,7 @@ button:active:not(:disabled),
   font-size: 9.5px !important;
   font-weight: 800 !important;
   letter-spacing: 0.7px !important;
-  color: #64748B !important;
+  color: #8B97A8 !important;
 }
 #sh-charts .sh-pro-line-pill {
   background: #0F141E !important;
@@ -13495,7 +13495,7 @@ button:active:not(:disabled),
 #sh-charts .sh-grid-lbl {
   font-size: 10px !important;
   font-weight: 700 !important;
-  color: #64748B !important;
+  color: #8B97A8 !important;
   font-variant-numeric: tabular-nums;
 }
 #sh-charts .sh-ref-line {
@@ -13562,7 +13562,7 @@ button:active:not(:disabled),
 }
 #sh-charts .sh-split-sub {
   font-size: 10.5px !important;
-  color: #64748B !important;
+  color: #8B97A8 !important;
   font-variant-numeric: tabular-nums;
 }
 
@@ -14113,7 +14113,7 @@ html, body {
   font-weight: 600;
 }
 .gs-input::placeholder {
-  color: #64748B;
+  color: #8B97A8;
 }
 .gs-close-btn {
   background: rgba(255, 255, 255, 0.06);
@@ -14139,7 +14139,7 @@ html, body {
   font-weight: 800;
   letter-spacing: 0.7px;
   text-transform: uppercase;
-  color: #64748B;
+  color: #8B97A8;
   padding: 6px 6px 2px;
 }
 .gs-item {
@@ -14424,4 +14424,58 @@ html {
 
 @media (max-width: 380px) {
   .sync-chip { padding: 0 7px; font-size: 10px; gap: 5px; }
+}
+
+/* ===== Barra de nova versão (aparece quando o index.html remoto é mais novo) ===== */
+.ss-update-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(64px + var(--safe-bottom) + 14px);
+  transform: translateX(-50%);
+  z-index: 98;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 24px);
+  padding: 8px 9px 8px 15px;
+  border-radius: 999px;
+  background: #101927;
+  border: 1px solid rgba(52, 211, 153, 0.5);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 0, 0, 0.35);
+  color: #E2E8F0;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  animation: ssUpdateBarIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ss-update-bar-txt { white-space: nowrap; }
+
+.ss-update-bar-btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: #10B981;
+  color: #04150F;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.14s ease, background 0.16s ease;
+}
+
+.ss-update-bar-btn:active {
+  transform: scale(0.96);
+  background: #34D399;
+}
+
+@keyframes ssUpdateBarIn {
+  from { opacity: 0; transform: translate(-50%, 12px); }
+  to   { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ss-update-bar { animation: none; }
 }

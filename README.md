@@ -23,6 +23,7 @@ O front-end é 100% estático (`index.html`, `styles.css`, `app.js`) e os dados 
 | `validar_dados.py` | Watchdog: valida os JSONs e faz rollback cirúrgico |
 | `.github/workflows/update-daily-data.yml` | Workflow diário (dados + tracking) |
 | `.github/workflows/update-news.yml` | Workflow de notícias a cada 30 min na janela da NBA |
+| `.github/workflows/ci.yml` | CI: confere minificados, versão e JSONs a cada push |
 | `tools/bump_version.py` | Atualiza a versão em `index.html` e `sw.js` |
 | `tools/minify.ps1` | Gera `app.min.js` e `styles.min.css` (esbuild) |
 
@@ -58,7 +59,7 @@ python tools/bump_version.py 120                            # define versão esp
 
 O `index.html` carrega `app.min.js`/`styles.min.css`; **edite sempre os arquivos sem `.min`** e rode o minificador. Sem isso o site continua servindo o código antigo.
 
-O `bump_version.py` atualiza o `<meta name="safestats-version">`, os `?v=` de cache busting e o `SW_VERSION` do service worker. O app se recarrega sozinho quando detecta uma versão nova.
+O `bump_version.py` atualiza o `<meta name="safestats-version">`, os `?v=` de cache busting e o `SW_VERSION` do service worker. Quando detecta uma versão nova no `index.html` remoto, o app mostra a barra **"Nova versão disponível — Atualizar"** (não recarrega sozinho).
 
 ## Pipeline de dados
 
@@ -66,6 +67,7 @@ O `bump_version.py` atualiza o `<meta name="safestats-version">`, os `?v=` de ca
 - `Atualizar Notícias` roda a cada 30 min entre 18h e 01h (BRT).
 - O watchdog restaura o arquivo anterior se o novo JSON vier vazio, inválido ou com queda brusca de tamanho.
 - O push tem retry com `git pull --rebase --autostash` para reduzir falhas por concorrência entre workflows.
+- O workflow de CI falha se `app.min.js`/`styles.min.css` ficarem desatualizados, se a versão do `index.html` divergir do `sw.js` ou se algum JSON estiver inválido.
 
 ## Manutenção rápida
 

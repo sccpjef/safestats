@@ -22,15 +22,37 @@
   <meta name="twitter:description" content="Estatísticas da NBA, tendências de jogadores, lesões e bilhetes em um só lugar." />
   <link rel="preconnect" href="https://a.espncdn.com" crossorigin />
   <link rel="dns-prefetch" href="https://a.espncdn.com" />
-  <meta name="safestats-version" content="92" />
+  <meta name="safestats-version" content="93" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <script>
     (function () {
       var verMeta = document.querySelector('meta[name="safestats-version"]');
-      var CUR_VER = (verMeta && verMeta.getAttribute("content")) || "92";
+      var CUR_VER = (verMeta && verMeta.getAttribute("content")) || "93";
       var lastCheck = 0;
+      var pendingVer = "";
+      var bar = null;
+
+      function applyUpdate() {
+        if (!pendingVer) return;
+        try { sessionStorage.setItem("ss_reloaded_ver", pendingVer); } catch (_) {}
+        window.location.replace(window.location.pathname + "?v=" + encodeURIComponent(pendingVer) + "&_t=" + Date.now());
+      }
+
+      function showUpdateBar(remoteVer) {
+        pendingVer = remoteVer;
+        if (bar) return;
+        bar = document.createElement("div");
+        bar.id = "ssUpdateBar";
+        bar.className = "ss-update-bar";
+        bar.setAttribute("role", "status");
+        bar.setAttribute("aria-live", "polite");
+        bar.innerHTML = '<span class="ss-update-bar-txt">Nova versão disponível</span><button type="button" class="ss-update-bar-btn">Atualizar</button>';
+        bar.querySelector("button").addEventListener("click", applyUpdate);
+        (document.body || document.documentElement).appendChild(bar);
+      }
+
       function checkAppUpdate() {
         var now = Date.now();
         if (now - lastCheck < 15000) return;
@@ -42,11 +64,9 @@
               if (!txt) return;
               var m = txt.match(/<meta\s+name="safestats-version"\s+content="([^"]+)"/i);
               var remoteVer = m ? m[1].trim() : "";
-              if (remoteVer && remoteVer !== CUR_VER) {
-                if (sessionStorage.getItem("ss_reloaded_ver") === remoteVer) return;
-                sessionStorage.setItem("ss_reloaded_ver", remoteVer);
-                window.location.replace(window.location.pathname + "?v=" + encodeURIComponent(remoteVer) + "&_t=" + now);
-              }
+              if (!remoteVer || remoteVer === CUR_VER) return;
+              try { if (sessionStorage.getItem("ss_reloaded_ver") === remoteVer) return; } catch (_) {}
+              showUpdateBar(remoteVer);
             })
             .catch(function () {});
         } catch (_) {}
@@ -55,6 +75,7 @@
       document.addEventListener("visibilitychange", function () {
         if (document.visibilityState === "visible") checkAppUpdate();
       });
+      setInterval(function () { if (!pendingVer) checkAppUpdate(); }, 300000);
     })();
   </script>
   <link rel="manifest" href="./manifest.json" />
@@ -62,7 +83,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.min.css?v=92" />
+  <link rel="stylesheet" href="./styles.min.css?v=93" />
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Pular para o conteúdo</a>
@@ -970,7 +991,7 @@
 </main>
 
   <!-- MODAL GERAR CARD (PRINT COMPARTILHÁVEL DO GRÁFICO — v16) -->
-  <div class="odds-modal-backdrop" id="shareCardModal" role="dialog" aria-modal="true">
+  <div class="odds-modal-backdrop" id="shareCardModal" role="dialog" aria-modal="true" aria-label="Compartilhar card">
     <div class="odds-modal-card" id="shareCardSheet">
       <div class="ss-sheet-handle-wrap" id="shareCardHandle"><span class="ss-sheet-handle"></span></div>
       <div class="odds-modal-hdr">
@@ -1008,7 +1029,7 @@
 
 
   <!-- BOTTOM SHEET DE FILTROS DE TENDÊNCIAS (v35) -->
-  <div class="tr-filter-backdrop" id="trendsFilterModal" role="dialog" aria-modal="true">
+  <div class="tr-filter-backdrop" id="trendsFilterModal" role="dialog" aria-modal="true" aria-label="Filtros de tendências">
     <div class="tr-filter-sheet" id="trFilterSheet">
       <div class="ss-sheet-handle-wrap" id="trFilterHandle"><span class="ss-sheet-handle"></span></div>
       <div class="tr-fs-hdr">
@@ -1091,7 +1112,7 @@
 
 
   <!-- BOTTOM SHEET LEITOR DE NOTÍCIAS NBA (v48) -->
-  <div class="tr-filter-backdrop" id="newsReaderModal" role="dialog" aria-modal="true">
+  <div class="tr-filter-backdrop" id="newsReaderModal" role="dialog" aria-modal="true" aria-label="Leitura da notícia">
     <div class="nw-reader-sheet" id="nwReaderSheet">
       <div class="ss-sheet-handle-wrap" id="nwReaderHandle"><span class="ss-sheet-handle"></span></div>
       <div class="tr-fs-hdr" style="padding-bottom:8px;">
@@ -1104,14 +1125,14 @@
   </div>
 
 
-<script src="./app.min.js?v=92" defer></script>
+<script src="./app.min.js?v=93" defer></script>
 
   <!-- Modal / Tela de Detalhes do Jogo (Placar, Tempo & Box Score em Tempo Real) -->
 
 <button type="button" class="btn-scroll-top" id="btnScrollTop" title="Voltar ao topo" aria-label="Voltar ao topo">↑</button>
 
 
-  <div class="md-modal-backdrop" id="matchDetailModal" role="dialog" aria-modal="true">
+  <div class="md-modal-backdrop" id="matchDetailModal" role="dialog" aria-modal="true" aria-label="Detalhes do jogo">
     <div class="md-modal-sheet" id="mdModalSheet">
       <div class="ss-sheet-handle-wrap" id="mdSheetHandle"><span class="ss-sheet-handle"></span></div>
       <div class="md-lux-stage" id="mdLuxStage">
@@ -1154,7 +1175,7 @@
 
 
   <!-- MODAL JOGADOR AO VIVO COM QUADRA DE MADEIRA + MAPA DE ARREMESSOS (v27) -->
-  <div class="lp-modal-backdrop" id="livePlayerSheetModal" role="dialog" aria-modal="true">
+  <div class="lp-modal-backdrop" id="livePlayerSheetModal" role="dialog" aria-modal="true" aria-label="Estatísticas do jogador ao vivo">
     <div class="lp-sheet" id="lpSheetCard">
       <div class="ss-sheet-handle-wrap" id="lpSheetHandle"><span class="ss-sheet-handle"></span></div>
       <div class="lp-header" id="lpHeaderBox"></div>
