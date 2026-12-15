@@ -1587,7 +1587,8 @@
       const mediaNode = n.getElementsByTagName("media:content")[0] || n.getElementsByTagName("media:thumbnail")[0] || n.querySelector("enclosure");
       const mediaUrl = mediaNode?.getAttribute("url") || "";
       const image = mediaUrl || imgInDesc || "";
-      const description = __nwStripHtml(rawDesc);
+      const _cleanDesc = __nwStripHtml(rawDesc);
+      const description = /^(null|undefined|nan)$/i.test(_cleanDesc) ? "" : _cleanDesc;
       const url = (n.querySelector("link")?.textContent || "").trim();
       const pubRaw = (n.querySelector("pubDate")?.textContent || "").trim();
       const pubTs = pubRaw ? new Date(pubRaw).getTime() : 0;
@@ -1664,10 +1665,11 @@
   }
 
   function __nwGetDisplayText(art, forceOriginal = false) {
+    const _safeDesc = /^(null|undefined|nan)$/i.test(String(art.description || "").trim()) ? "" : (art.description || "");
     if (forceOriginal || art.isNativePt) {
       return {
         headline: art.headline || "",
-        description: art.description || "",
+        description: _safeDesc,
         wasTranslated: false
       };
     }
