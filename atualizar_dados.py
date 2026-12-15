@@ -146,34 +146,27 @@ def build_schedule():
     today_iso = now_b.strftime("%Y-%m-%d")
     tomorrow_iso = (now_b + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
 
-    ranges = [
-        ("20261020", "20261031"),
-        ("20261101", "20261115"),
-        ("20261116", "20261130"),
-        ("20261201", "20261215"),
-        ("20261216", "20261231"),
-        ("20270101", "20270115"),
-        ("20270116", "20270131"),
-        ("20270201", "20270215"),
-        ("20270216", "20270228"),
-        ("20270301", "20270315"),
-        ("20270316", "20270331"),
-        ("20270401", "20270418"),
-    ]
+    # ESPN bloqueia intervalos (dates=YYYYMMDD-YYYYMMDD) com HTTP 400; buscar dia a dia é estável
+    start_dt = datetime.date(2026, 10, 20)
+    end_dt = datetime.date(2027, 4, 18)
+    all_days = []
+    cur_dt = start_dt
+    while cur_dt <= end_dt:
+        all_days.append(cur_dt.strftime("%Y%m%d"))
+        cur_dt += datetime.timedelta(days=1)
 
-    def fetch_chunk(pair):
-        s, e = pair
-        url = f"https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates={s}-{e}&limit=500"
+    def fetch_day(day_str):
+        url = f"https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates={day_str}"
         try:
-            data = http_get_json(url, timeout=14)
+            data = http_get_json(url, timeout=12)
             return data.get("events") or []
         except Exception as ex:
-            print(f"  [Aviso] Falha no bloco {s}-{e}: {ex}")
+            print(f"  [Aviso] Falha no dia {day_str}: {ex}")
             return []
 
     by_ev = {}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
-        for evs in ex.map(fetch_chunk, ranges):
+    with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
+        for evs in ex.map(fetch_day, all_days):
             for ev in evs:
                 ev_id = str(ev.get("id") or "")
                 if not ev_id:
@@ -291,12 +284,13 @@ def build_trends():
     d0 = now_b.strftime("%Y%m%d")
     d1 = (now_b + datetime.timedelta(days=1)).strftime("%Y%m%d")
 
-    try:
-        sb = http_get_json(f"https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates={d0}-{d1}&limit=50", timeout=14)
-        events = sb.get("events") or []
-    except Exception as ex:
-        print(f"  [Erro] Falha ao buscar scoreboard para trends: {ex}")
-        return
+    events = []
+    for day_str in (d0, d1):
+        try:
+            sb = http_get_json(f"https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates={day_str}", timeout=14)
+            events.extend(sb.get("events") or [])
+        except Exception as ex:
+            print(f"  [Aviso] Falha ao buscar scoreboard ({day_str}) para trends: {ex}")
 
     teams = {}
     event_ids = []
