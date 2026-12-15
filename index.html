@@ -7,6 +7,40 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="SafeStats" />
   <meta name="theme-color" content="#07090C" />
+  <meta name="safestats-version" content="70" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <script>
+    (function () {
+      var CUR_VER = "70";
+      var lastCheck = 0;
+      function checkAppUpdate() {
+        var now = Date.now();
+        if (now - lastCheck < 15000) return;
+        lastCheck = now;
+        try {
+          fetch("./index.html?_t=" + now, { cache: "no-store" })
+            .then(function (r) { return r.ok ? r.text() : ""; })
+            .then(function (txt) {
+              if (!txt) return;
+              var m = txt.match(/<meta\s+name="safestats-version"\s+content="([^"]+)"/i);
+              var remoteVer = m ? m[1].trim() : "";
+              if (remoteVer && remoteVer !== CUR_VER) {
+                if (sessionStorage.getItem("ss_reloaded_ver") === remoteVer) return;
+                sessionStorage.setItem("ss_reloaded_ver", remoteVer);
+                window.location.replace(window.location.pathname + "?v=" + encodeURIComponent(remoteVer) + "&_t=" + now);
+              }
+            })
+            .catch(function () {});
+        } catch (_) {}
+      }
+      checkAppUpdate();
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible") checkAppUpdate();
+      });
+    })();
+  </script>
   <link rel="manifest" href="./manifest.json" />
   <title>SafeStats</title>
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
@@ -19940,6 +19974,7 @@
   }
 
   function __buildMatchModalTicketsBannerHtml(g) {
+    return "";
     const info = __getSavedTicketsSummaryForGame(g);
     if (!info || !info.legs.length) return "";
     const shortLabels = {
@@ -22180,7 +22215,10 @@
   // ===== REAL-TIME LIVE BOX SCORE TRACKER (100% AUTOMÁTICO + AGRUPADO POR JOGO) =====
   async function updateLiveBoxScores(silent = false) {
     try {
-      const dates = [getBrtDateInfo(-1).yyyymmdd, getBrtDateInfo(0).yyyymmdd, getBrtDateInfo(1).yyyymmdd];
+      const brtHourNow = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Sao_Paulo", hour: "2-digit", hour12: false }).format(new Date())) || 0;
+      const dates = brtHourNow < 5
+        ? [getBrtDateInfo(-1).yyyymmdd, getBrtDateInfo(0).yyyymmdd, getBrtDateInfo(1).yyyymmdd]
+        : [getBrtDateInfo(0).yyyymmdd, getBrtDateInfo(1).yyyymmdd];
       const responses = await Promise.allSettled(
         dates.map(d => fetchFreshJson(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${d}`))
       );
@@ -22324,6 +22362,7 @@
               awayLogo: away?.team?.logo || getTeamLogoUrl(awayT || away?.team?.abbreviation),
               homeLogo: home?.team?.logo || getTeamLogoUrl(homeT || home?.team?.abbreviation)
             };
+            if (state === "post" && evStartTs && (Date.now() - evStartTs) > 10 * 3600 * 1000) return;
             const pKey = normName(name);
             const prevRec = livePlayersMap[pKey];
             const shouldReplace = (prev, next) => {
