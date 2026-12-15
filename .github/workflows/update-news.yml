@@ -25,17 +25,32 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Gerar news.json (NBA Brasil + Lesões oficiais)
-        run: python3 atualizar_dados.py --news
+      - name: Gerar news.json com Retry automático (até 3x)
+        run: |
+          for attempt in 1 2 3; do
+            echo "[News] Tentativa $attempt/3..."
+            if python3 atualizar_dados.py --news; then
+              echo "[News] Concluído com sucesso."
+              break
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              wait_s=$((attempt * 15))
+              echo "[News] Falhou. Aguardando ${wait_s}s para nova tentativa..."
+              sleep "$wait_s"
+            fi
+          done
         continue-on-error: true
 
-      - name: Enviar news.json para o GitHub
+      - name: Watchdog — Validar news.json antes do deploy
+        run: python3 validar_dados.py news.json
+
+      - name: Enviar news.json aprovado para o GitHub
         run: |
           git config user.name "SafeStats Bot"
           git config user.email "bot@safestats.local"
-          git add news.json
+          git add news.json 2>/dev/null || true
           if ! git diff --staged --quiet; then
-            git commit -m "chore: atualizar news.json"
+            git commit -m "chore: atualizar news.json (watchdog ok)"
             git pull --rebase origin main
             git push
           fi
