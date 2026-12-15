@@ -1,0 +1,73 @@
+name: CI (build e consistencia)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: safestats-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Baixar repositorio
+        uses: actions/checkout@v5
+
+      - name: Configurar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Instalar esbuild (mesma versao do tools/minify.ps1)
+        run: npm install --no-save --no-package-lock esbuild@0.28.2
+
+      - name: Conferir se app.min.js e styles.min.css estao atualizados
+        run: |
+          cp app.min.js /tmp/app.min.js.repo
+          cp styles.min.css /tmp/styles.min.css.repo
+          ./node_modules/.bin/esbuild app.js --minify --target=es2020 --charset=utf8 --outfile=app.min.js
+          ./node_modules/.bin/esbuild styles.css --minify --charset=utf8 --outfile=styles.min.css
+          if ! cmp -s /tmp/app.min.js.repo app.min.js; then
+            echo "::error file=app.min.js::app.min.js esta desatualizado. Rode tools/minify.ps1 e faca commit."
+            exit 1
+          fi
+          if ! cmp -s /tmp/styles.min.css.repo styles.min.css; then
+            echo "::error file=styles.min.css::styles.min.css esta desatualizado. Rode tools/minify.ps1 e faca commit."
+            exit 1
+          fi
+          echo "Minificados OK"
+
+      - name: Conferir versao (index.html x sw.js)
+        run: |
+          V_INDEX=$(grep -oP 'name="safestats-version" content="\K[0-9]+' index.html)
+          V_SW=$(grep -oP 'const SW_VERSION = "\K[0-9]+' sw.js)
+          V_CSS=$(grep -oP 'styles\.min\.css\?v=\K[0-9]+' index.html)
+          V_JS=$(grep -oP 'app\.min\.js\?v=\K[0-9]+' index.html)
+          echo "index=$V_INDEX sw=$V_SW css=$V_CSS js=$V_JS"
+          if [ -z "$V_INDEX" ] || [ "$V_INDEX" != "$V_SW" ] || [ "$V_INDEX" != "$V_CSS" ] || [ "$V_INDEX" != "$V_JS" ]; then
+            echo "::error::Versoes divergentes. Rode tools/bump_version.py."
+            exit 1
+          fi
+          if ! grep -q "app.min.js?v=$V_INDEX" sw.js || ! grep -q "styles.min.css?v=$V_INDEX" sw.js; then
+            echo "::error::CORE_ASSETS do sw.js nao batem com a versao."
+            exit 1
+          fi
+          echo "Versao OK: $V_INDEX"
+
+      - name: Validar JSONs
+        run: |
+          for f in manifest.json tracking.json schedule.json trends.json news.json; do
+            if [ -f "$f" ]; then
+              python3 -m json.tool "$f" > /dev/null && echo "json ok: $f"
+            else
+              echo "aviso: $f ausente (ignorado)"
+            fi
+          done
