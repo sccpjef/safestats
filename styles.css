@@ -14196,3 +14196,47 @@ html, body {
   background: rgba(148, 163, 184, 0.12);
   color: #CBD5E1;
 }
+
+/* ============================================================================
+   SAFESTATS V84 — TOPBAR MAIS BAIXA/COMPACTA + BOTÕES UNIFORMES
+   ============================================================================ */
+.topbar {
+  padding: 5px 14px 6px !important;
+  min-height: 40px !important;
+}
+.brand {
+  gap: 8px !important;
+}
+.ss-logo-badge {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 8px !important;
+}
+.ss-logo-badge svg {
+  width: 19px !important;
+  height: 19px !important;
+}
+.ss-wordmark {
+  height: 19px !important;
+}
+.topbar-actions {
+  gap: 7px !important;
+}
+#btnGlobalSearch.btn-refresh-all,
+#btnRefreshAll.btn-refresh-all {
+  width: 31px !important;
+  height: 31px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  background: #121721 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #E2E8F0 !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  flex-shrink: 0 !important;
+}
+#btnGlobalSearch.btn-refresh-all svg,
+#btnRefreshAll.btn-refresh-all svg {
+  width: 15px !important;
+  height: 15px !important;
+}
