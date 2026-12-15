@@ -7,13 +7,13 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="SafeStats" />
   <meta name="theme-color" content="#07090C" />
-  <meta name="safestats-version" content="77" />
+  <meta name="safestats-version" content="78" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <script>
     (function () {
-      var CUR_VER = "77";
+      var CUR_VER = "78";
       var lastCheck = 0;
       function checkAppUpdate() {
         var now = Date.now();
@@ -46,7 +46,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=77" />
+  <link rel="stylesheet" href="./styles.css?v=78" />
 </head>
 <body>
 <div class="ss-splash-overlay" id="ssSplashScreen" aria-hidden="true">
@@ -321,6 +321,9 @@
                   <button type="button" class="fav-star-btn is-mini" id="shPlayerFavBtn" title="Favoritar jogador" aria-label="Favoritar jogador"><svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
                 </div>
                 <div class="sh-cp-meta" id="spMeta">Milwaukee Bucks • SG</div>
+                <div class="sh-cp-status-row" id="shChartStatusRow">
+                  <button type="button" class="sh-cp-status-pill is-active" id="shChartStatusPill" title="Ver detalhes do status">● ATIVO</button>
+                </div>
               </div>
             </div>
             <div class="sh-cp-next" id="spNextGameHeader">
@@ -328,6 +331,7 @@
               <div class="sh-cp-win" id="spWinLabel">Últ. 6 Jogos</div>
             </div>
           </div>
+          <div class="sh-cp-status-note" id="shChartStatusNote" style="display:none;"></div>
           <div class="sh-pro-metrics-bar">
             <div class="sh-pm-col">
               <span class="sh-pm-lbl">LINHA</span>
@@ -1074,7 +1078,7 @@
   </div>
 
 
-<script src="./app.js?v=77" defer></script>
+<script src="./app.js?v=78" defer></script>
 
   <!-- Modal / Tela de Detalhes do Jogo (Placar, Tempo & Box Score em Tempo Real) -->
 

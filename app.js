@@ -4059,7 +4059,40 @@
     }
     $("statusDesc").textContent = p.statusDetail || "Ativo no elenco oficial da NBA.";
     const now = new Date();
-    $("statusTime").textContent = `Check ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    const checkHm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    $("statusTime").textContent = `Check ${checkHm}`;
+
+    // V78: Status compacto otimizado direto no cabeçalho do gráfico
+    const pillEl = $("shChartStatusPill");
+    const noteEl = $("shChartStatusNote");
+    if (pillEl) {
+      const isOut = st.includes("out");
+      const isDoubt = !isOut && (st.includes("doubt") || st.includes("quest") || st.includes("day"));
+      const detailTxt = (p.statusDetail || "").trim();
+      pillEl.className = "sh-cp-status-pill " + (isOut ? "is-out" : (isDoubt ? "is-doubt" : "is-active"));
+      if (isOut) {
+        pillEl.innerHTML = `<span class="sh-st-dot"></span><span>FORA / OUT</span>${detailTxt ? '<span class="sh-st-caret">▾</span>' : ''}`;
+      } else if (isDoubt) {
+        pillEl.innerHTML = `<span class="sh-st-dot"></span><span>DÚVIDA</span>${detailTxt ? '<span class="sh-st-caret">▾</span>' : ''}`;
+      } else {
+        pillEl.innerHTML = `<span class="sh-st-dot"></span><span>ATIVO</span>`;
+      }
+      if (noteEl) {
+        if ((isOut || isDoubt) && detailTxt) {
+          noteEl.className = "sh-cp-status-note " + (isOut ? "is-out" : "is-doubt");
+          noteEl.innerHTML = `<span class="sh-st-note-txt">${detailTxt}</span><span class="sh-st-note-time">Check ${checkHm}</span>`;
+          noteEl.style.display = "flex";
+          pillEl.onclick = () => {
+            const open = noteEl.style.display !== "none";
+            noteEl.style.display = open ? "none" : "flex";
+          };
+        } else {
+          noteEl.style.display = "none";
+          noteEl.innerHTML = "";
+          pillEl.onclick = null;
+        }
+      }
+    }
 
     // Sincroniza o cabeçalho do jogador dentro do card do gráfico (acima das legendas)
     if ($("spAvatar")) {
