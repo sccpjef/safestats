@@ -13909,3 +13909,95 @@ html, body {
 .tr-pct, .tr-avg, .tm-score-txt, .tk-leg-val, .sf-score-line {
   font-variant-numeric: tabular-nums;
 }
+
+/* ============================================================================
+   SAFESTATS V82 — REDESIGN DO CABEÇALHO DA RODADA NBA (.sf-league-hdr)
+   ============================================================================ */
+.sf-league-hdr {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  padding: 10px 12px 10px 10px !important;
+  border-radius: 16px !important;
+  background: linear-gradient(135deg, rgba(16, 22, 34, 0.96) 0%, rgba(9, 13, 21, 0.98) 100%) !important;
+  border: 1px solid rgba(148, 163, 184, 0.13) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 6px 18px rgba(0, 0, 0, 0.32) !important;
+  margin-bottom: 4px !important;
+}
+
+.sf-league-left {
+  display: flex !important;
+  align-items: center !important;
+  gap: 11px !important;
+  min-width: 0 !important;
+}
+
+/* Escudo NBA compacto estilo broadcast */
+.sf-nba-pill {
+  width: 34px !important;
+  height: 34px !important;
+  padding: 0 !important;
+  border-radius: 10px !important;
+  background: linear-gradient(135deg, #1D428A 0%, #1D428A 49%, #C8102E 51%, #C8102E 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 3px 10px rgba(0, 0, 0, 0.42) !important;
+  color: #FFFFFF !important;
+  font-size: 9.5px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.45px !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55) !important;
+  flex-shrink: 0 !important;
+}
+
+.sf-league-title {
+  font-size: 14.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.3px !important;
+  color: #F8FAFC !important;
+  line-height: 1.2 !important;
+}
+
+.sf-league-sub {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: #8B9BB4 !important;
+  margin-top: 2px !important;
+  letter-spacing: 0.1px !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* Botão LIVE estilo broadcast com pulso suave */
+.sf-live-filter-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  height: 30px !important;
+  padding: 0 12px !important;
+  border-radius: 999px !important;
+  background: rgba(239, 68, 68, 0.12) !important;
+  border: 1px solid rgba(248, 113, 113, 0.34) !important;
+  color: #FCA5A5 !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.65px !important;
+  text-transform: uppercase !important;
+  box-shadow: 0 2px 10px rgba(239, 68, 68, 0.14) !important;
+  flex-shrink: 0 !important;
+  transition: transform 0.14s ease, background-color 0.18s ease, box-shadow 0.18s ease !important;
+}
+.sf-live-filter-btn .gm-cal-live-dot {
+  width: 6px !important;
+  height: 6px !important;
+  border-radius: 50% !important;
+  background: #EF4444 !important;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.9) !important;
+  animation: pulseDot 1.6s ease-in-out infinite !important;
+}
+.sf-live-filter-btn.active {
+  background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%) !important;
+  border-color: rgba(254, 202, 202, 0.45) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.42) !important;
+}
