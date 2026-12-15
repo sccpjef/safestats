@@ -1790,11 +1790,9 @@
     const box = $("newsFeedContainer");
     if (!box) return;
 
-    const freshTweets = __nwFilterFreshUnderdogPosts(__nwUnderdogPosts);
-    if (freshTweets.length !== __nwUnderdogPosts.length) {
-      __nwUnderdogPosts = freshTweets;
-      __saveUnderdogCache(freshTweets);
-    }
+    const freshTweets = [];
+    __nwUnderdogPosts = [];
+    if (__nwActiveCat === "underdog") __nwActiveCat = "all";
 
     const { items: injItems, hasSlate, todayOutCount } = __getTodayInjuryItems();
 
@@ -2243,7 +2241,7 @@
         });
       }
       const nowStr = new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
-      if ($("nwFeedSubKicker")) $("nwFeedSubKicker").textContent = `NBA Brasil • @UnderdogNBA • ${nowStr}`;
+      if ($("nwFeedSubKicker")) $("nwFeedSubKicker").textContent = `NBA Brasil • Lesões Oficiais • ${nowStr}`;
     } finally {
       __nwLoading = false;
       if (refBtn) {
@@ -7173,8 +7171,26 @@
     return Array.from(map.values());
   }
 
+  function __isEarlyMorningBrtGame(g) {
+    const tStr = String(g?.timeBRT || "").trim();
+    const m = tStr.match(/^(\d{1,2}):(\d{2})/);
+    if (!m) return false;
+    const hr = parseInt(m[1], 10);
+    return hr >= 0 && hr < 6;
+  }
+
+  function __isEligibleForTrendsSlate(g) {
+    if (!g) return false;
+    const st = String(g.gameState || "").toLowerCase();
+    // Jogos já encerrados (ex: começaram 23h ontem ou 00h de madrugada e já acabaram) não entram nas tendências do dia
+    if (st === "post" || /\bfinal\b|^ft$/i.test(String(g.clockLabel || "").trim())) return false;
+    // Jogos da madrugada (00:00–05:59 BRT) pertencem à rodada NBA da noite anterior, não à rodada do dia atual
+    if (__isEarlyMorningBrtGame(g)) return false;
+    return true;
+  }
+
   function getSlateTeamAbbrs(todayOnly = false) {
-    const allSlate = __getHydratedSlateGames();
+    const allSlate = __getHydratedSlateGames().filter(__isEligibleForTrendsSlate);
     const todayGames = allSlate.filter(g => g.dateBucket === "today");
     const tomorrowGames = allSlate.filter(g => g.dateBucket === "tomorrow");
     const sourceGames = todayGames.length > 0 ? todayGames : (todayOnly ? tomorrowGames : allSlate);

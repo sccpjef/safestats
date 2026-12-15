@@ -301,9 +301,12 @@ def build_trends():
     teams = {}
     event_ids = []
     for ev in events:
+        comp = (ev.get("competitions") or [{}])[0]
+        st_state = ((comp.get("status") or {}).get("type") or {}).get("state") or ""
+        if st_state == "post":
+            continue
         if ev.get("id"):
             event_ids.append(str(ev["id"]))
-        comp = (ev.get("competitions") or [{}])[0]
         for c in (comp.get("competitors") or []):
             t = c.get("team") or {}
             abbr = str(t.get("abbreviation") or "").upper().strip()
@@ -629,7 +632,7 @@ def build_news():
     except Exception:
         pass
 
-    underdog_list = sorted(underdog_map.values(), key=lambda x: x["_ts"], reverse=True)[:150]
+    underdog_list = []
     articles.sort(key=lambda x: x["_ts"], reverse=True)
 
     write_json("news.json", {
