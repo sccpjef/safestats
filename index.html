@@ -2,18 +2,34 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="SafeStats" />
-  <meta name="theme-color" content="#05070B" />
-  <meta name="safestats-version" content="90" />
+  <meta name="theme-color" content="#07090C" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="description" content="SafeStats: estatísticas da NBA, tendências de jogadores, lesões e acompanhamento de bilhetes em um só lugar." />
+  <meta name="application-name" content="SafeStats" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="SafeStats" />
+  <meta property="og:title" content="SafeStats — NBA Analytics" />
+  <meta property="og:description" content="Estatísticas da NBA, tendências de jogadores, lesões e bilhetes em um só lugar." />
+  <meta property="og:image" content="./icon-512.png" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="SafeStats — NBA Analytics" />
+  <meta name="twitter:description" content="Estatísticas da NBA, tendências de jogadores, lesões e bilhetes em um só lugar." />
+  <link rel="preconnect" href="https://a.espncdn.com" crossorigin />
+  <link rel="dns-prefetch" href="https://a.espncdn.com" />
+  <meta name="safestats-version" content="91" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <script>
     (function () {
-      var CUR_VER = "90";
+      var verMeta = document.querySelector('meta[name="safestats-version"]');
+      var CUR_VER = (verMeta && verMeta.getAttribute("content")) || "91";
       var lastCheck = 0;
       function checkAppUpdate() {
         var now = Date.now();
@@ -46,9 +62,11 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=90" />
+  <link rel="stylesheet" href="./styles.css?v=91" />
 </head>
 <body>
+<a class="skip-link" href="#mainContent">Pular para o conteúdo</a>
+<noscript><div class="noscript-warn">O SafeStats precisa de JavaScript ativado para funcionar.</div></noscript>
 <div class="ss-splash-overlay" id="ssSplashScreen" aria-hidden="true">
   <div class="ss-splash-badge">
     <svg viewBox="0 0 36 36" width="44" height="44">
@@ -115,9 +133,9 @@
   </button>
 </nav>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<main class="container">
+<main class="container" id="mainContent" tabindex="-1">
 
   <!-- TAB 1: JOGADOR & STATUS (ESTILO STATSHUB EM PORTUGUÊS) -->
   <section id="tab-games" class="tab-panel active">
@@ -1082,7 +1100,7 @@
   </div>
 
 
-<script src="./app.js?v=90" defer></script>
+<script src="./app.js?v=91" defer></script>
 
   <!-- Modal / Tela de Detalhes do Jogo (Placar, Tempo & Box Score em Tempo Real) -->
 
@@ -1156,5 +1174,13 @@
     </div>
   </div>
 
+<script>
+    (function () {
+      if (!("serviceWorker" in navigator)) return;
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./sw.js").catch(function () {});
+      });
+    })();
+  </script>
 </body>
 </html>

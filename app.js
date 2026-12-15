@@ -1058,20 +1058,34 @@
 
   function __nwStripHtml(str) {
     if (!str) return "";
-    return String(str)
+    // Decodifica entidades ANTES de remover tags, para que marcação codificada
+    // (ex.: &lt;script&gt;) também seja removida e não vire HTML executável.
+    const decoded = String(str)
       .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-      .replace(/<br\s*\/?>/gi, "\n")
-      .replace(/<\/p>/gi, "\n")
-      .replace(/<[^>]+>/g, " ")
       .replace(/&nbsp;/gi, " ")
       .replace(/&amp;/gi, "&")
       .replace(/&quot;/gi, '"')
       .replace(/&#39;|&apos;/gi, "'")
       .replace(/&lt;/gi, "<")
-      .replace(/&gt;/gi, ">")
+      .replace(/&gt;/gi, ">");
+    return decoded
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/p>/gi, "\n")
+      .replace(/<[^>]*>/g, " ")
       .replace(/[ \t]+/g, " ")
       .replace(/\n{3,}/g, "\n\n")
       .trim();
+  }
+
+  // Escapa texto vindo de fontes externas (RSS/Bluesky/X) antes de ir para innerHTML.
+  function __nwEscapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[ch]));
   }
 
   function __nwLooksEnglish(text) {
@@ -1319,36 +1333,6 @@
       return { key: "market", label: "Mercado", cls: "is-market" };
     }
     return { key: "news", label: "Alerta", cls: "is-x" };
-  }
-
-  function __nwBuildUnderdogItem({ id, text, published, url, image }) {
-    const cleanText = __nwStripHtml(text)
-      .replace(/\s*https?:\/\/t\.co\/\S+/gi, "")
-      .replace(/^RT\s+@\w+:\s*/i, "")
-      .trim();
-    if (!cleanText || cleanText.length < 6) return null;
-    const ts = published ? new Date(published).getTime() : 0;
-    const validTs = ts && !Number.isNaN(ts) ? ts : 0;
-    if (!validTs) return null;
-    const ageMs = Date.now() - validTs;
-    if (ageMs > __NW_X_MAX_AGE_MS || ageMs < -300000) return null;
-
-    const item = {
-      id: String(id || `ud:${validTs}:${cleanText.slice(0, 48)}`),
-      headline: cleanText,
-      description: "",
-      published: new Date(validTs).toISOString(),
-      _ts: validTs,
-      image: image || "",
-      url: (url && /^https?:\/\//i.test(url)) ? url : "https://x.com/UnderdogNBA",
-      source: "@UnderdogNBA",
-      isNativePt: false,
-      isTweet: true,
-      categories: []
-    };
-    item._cat = __nwClassifyUnderdogPost(cleanText);
-    item._teams = __nwExtractTeamsFromArticle(item);
-    return item;
   }
 
   function __nwBuildUnderdogItem({ id, text, published, url, image, fallbackOffsetHours = 0 }) {
@@ -1704,8 +1688,8 @@
             </div>
           </div>
         </div>
-        <div class="nw-x-text">${disp.headline}</div>
-        ${tw.image ? `<img class="nw-x-media" src="${tw.image}" alt="" loading="lazy" onerror="this.remove();" />` : ""}
+        <div class="nw-x-text">${__nwEscapeHtml(disp.headline)}</div>
+        ${tw.image ? `<img class="nw-x-media" src="${__nwEscapeHtml(tw.image)}" alt="" loading="lazy" onerror="this.remove();" />` : ""}
         <div class="nw-x-foot">
           <div class="nw-meta-row" style="margin-bottom:0;">
             <span class="nw-tag ${cat.cls}">${cat.label}</span>
@@ -1739,15 +1723,15 @@
     }
 
     body.innerHTML = `
-      ${art.image ? `<img class="nw-reader-cover" src="${art.image}" alt="" onerror="this.remove();"  loading="lazy" decoding="async" />` : ""}
+      ${art.image ? `<img class="nw-reader-cover" src="${__nwEscapeHtml(art.image)}" alt="" onerror="this.remove();"  loading="lazy" decoding="async" />` : ""}
       <div class="nw-meta-row">
         <span class="nw-tag ${cat.cls}">${cat.label}</span>
         ${ago ? `<span class="nw-time">${ago}</span>` : ""}
         ${art.source ? `<span class="nw-time">• ${art.source}</span>` : ""}
         ${teamsHtml}
       </div>
-      <div class="nw-reader-title" style="${art.isTweet ? 'white-space:pre-line; font-size:16px; font-weight:800; line-height:1.45;' : ''}">${disp.headline}</div>
-      ${(!art.isTweet && disp.description) ? `<div class="nw-reader-text">${disp.description}</div>` : ""}
+      <div class="nw-reader-title" style="${art.isTweet ? 'white-space:pre-line; font-size:16px; font-weight:800; line-height:1.45;' : ''}">${__nwEscapeHtml(disp.headline)}</div>
+      ${(!art.isTweet && disp.description) ? `<div class="nw-reader-text">${__nwEscapeHtml(disp.description)}</div>` : ""}
     `;
 
     const hasLink = Boolean(art.url && /^https?:\/\//i.test(art.url));
@@ -1757,7 +1741,7 @@
       : "Ler matéria completa ↗";
     foot.innerHTML = `
       ${canToggleOrig ? `<button type="button" class="tr-fs-reset-btn" id="btnNwReaderOrig" style="flex:0 0 auto; padding:11px 13px;">${__nwReaderShowOrig ? "Português" : "Original (EN)"}</button>` : ""}
-      ${hasLink ? `<a class="nw-reader-ext-btn" href="${art.url}" target="_blank" rel="noopener noreferrer">${extLbl}</a>` : `<button type="button" class="tr-fs-apply-btn" id="btnNwReaderOk">Fechar</button>`}
+      ${hasLink ? `<a class="nw-reader-ext-btn" href="${__nwEscapeHtml(art.url)}" target="_blank" rel="noopener noreferrer">${extLbl}</a>` : `<button type="button" class="tr-fs-apply-btn" id="btnNwReaderOk">Fechar</button>`}
     `;
 
     if ($("btnNwReaderOrig")) {
@@ -1979,7 +1963,7 @@
 
         outHtml += `
           <button type="button" class="nw-hero-card" data-nw-art="0">
-            ${firstItem.image ? `<div class="nw-hero-media"><img src="${firstItem.image}" alt="" loading="lazy" onerror="this.parentElement.remove();" /></div>` : ""}
+            ${firstItem.image ? `<div class="nw-hero-media"><img src="${__nwEscapeHtml(firstItem.image)}" alt="" loading="lazy" onerror="this.parentElement.remove();" /></div>` : ""}
             <div class="nw-hero-body">
               <div class="nw-meta-row">
                 <span class="nw-tag ${heroCat.cls}">${heroCat.label}</span>
@@ -1987,8 +1971,8 @@
                 ${firstItem.source ? `<span class="nw-time">• ${firstItem.source}</span>` : ""}
                 ${heroTeams}
               </div>
-              <div class="nw-hero-title">${heroDisp.headline}</div>
-              ${heroDisp.description ? `<div class="nw-hero-desc">${heroDisp.description}</div>` : ""}
+              <div class="nw-hero-title">${__nwEscapeHtml(heroDisp.headline)}</div>
+              ${heroDisp.description ? `<div class="nw-hero-desc">${__nwEscapeHtml(heroDisp.description)}</div>` : ""}
             </div>
           </button>
         `;
@@ -2017,10 +2001,10 @@
                   ${art.source ? `<span class="nw-time">• ${art.source}</span>` : ""}
                   ${tmChips}
                 </div>
-                <div class="nw-item-title">${disp.headline}</div>
-                ${disp.description ? `<div class="nw-item-desc">${disp.description}</div>` : ""}
+                <div class="nw-item-title">${__nwEscapeHtml(disp.headline)}</div>
+                ${disp.description ? `<div class="nw-item-desc">${__nwEscapeHtml(disp.description)}</div>` : ""}
               </div>
-              ${art.image ? `<img class="nw-item-thumb" src="${art.image}" alt="" loading="lazy" onerror="this.remove();" />` : ""}
+              ${art.image ? `<img class="nw-item-thumb" src="${__nwEscapeHtml(art.image)}" alt="" loading="lazy" onerror="this.remove();" />` : ""}
             </button>
           `;
         }).join("") + `</div>`;

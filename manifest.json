@@ -1,24 +1,43 @@
 {
-  "name": "SafeStats",
+  "id": "./",
+  "name": "SafeStats — NBA Analytics",
   "short_name": "SafeStats",
-  "description": "Estatísticas da NBA, tendências de jogadores e acompanhamento de bilhetes.",
-  "start_url": "./index.html",
+  "description": "Estatísticas da NBA, tendências de jogadores, lesões e acompanhamento de bilhetes.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
   "background_color": "#07090C",
   "theme_color": "#07090C",
-  "orientation": "portrait",
+  "categories": ["sports", "news", "entertainment"],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "./icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-192-maskable.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "./icon.svg",
