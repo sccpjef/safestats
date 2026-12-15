@@ -6259,6 +6259,67 @@
     `;
   }
 
+  // ----- FIXAR JOGOS FAVORITOS NO TOPO (v90 — localStorage) -----
+  const PINNED_GAMES_KEY = "ss_pinned_games_v1";
+
+  function __getGamePinKey(g) {
+    if (!g) return "";
+    const day = String(g.brtDayIso || "").trim();
+    const a = String(g.awayAbbr || findTeamInText(g.away)?.abbr || g.away || "").toUpperCase().trim();
+    const h = String(g.homeAbbr || findTeamInText(g.home)?.abbr || g.home || "").toUpperCase().trim();
+    if (day && a && h) return `${day}_${a}_${h}`;
+    return String(g.eventId || g.id || `${a}_${h}`).trim();
+  }
+
+  function __getPinnedGamesList() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(PINNED_GAMES_KEY) || "[]");
+      return Array.isArray(arr) ? arr.map(String).filter(Boolean) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function __isGamePinned(g) {
+    const k = __getGamePinKey(g);
+    if (!k) return false;
+    const set = new Set(__getPinnedGamesList());
+    return set.has(k) || (g.id && set.has(String(g.id))) || (g.eventId && set.has(String(g.eventId)));
+  }
+
+  function __togglePinnedGame(pinKey) {
+    const k = String(pinKey || "").trim();
+    if (!k) return false;
+    const list = __getPinnedGamesList();
+    const idx = list.indexOf(k);
+    let nowPinned = false;
+    if (idx >= 0) {
+      list.splice(idx, 1);
+      nowPinned = false;
+    } else {
+      list.unshift(k);
+      nowPinned = true;
+    }
+    try {
+      localStorage.setItem(PINNED_GAMES_KEY, JSON.stringify(list.slice(0, 60)));
+    } catch (_) {}
+    return nowPinned;
+  }
+
+  function __sortGamesWithPinnedFirst(gamesArr) {
+    if (!Array.isArray(gamesArr) || gamesArr.length <= 1) return gamesArr || [];
+    const stateOrder = (st) => (st === "in" ? 0 : (st === "pre" ? 1 : 2));
+    return [...gamesArr].sort((a, b) => {
+      const pa = __isGamePinned(a) ? 0 : 1;
+      const pb = __isGamePinned(b) ? 0 : 1;
+      if (pa !== pb) return pa - pb;
+      const sa = stateOrder(a.gameState);
+      const sb = stateOrder(b.gameState);
+      if (sa !== sb) return sa - sb;
+      return String(a.timeBRT || "").localeCompare(String(b.timeBRT || ""));
+    });
+  }
+
   function renderGameCardHtml(g) {
     const awayLogo = g.awayLogo || getTeamLogoUrl(g.awayAbbr || g.away);
     const homeLogo = g.homeLogo || getTeamLogoUrl(g.homeAbbr || g.home);
@@ -6312,8 +6373,11 @@
       : "";
     const toMiniHtml = "";
 
+    const pinKey = __getGamePinKey(g);
+    const isPinned = __isGamePinned(g);
+
     return `
-      <button type="button" class="sf-match-row ${isLive ? 'is-live-row' : (isFinal ? 'is-final-row' : 'is-pre-row')}" data-open-match="${g.id}">
+      <div role="button" tabindex="0" class="sf-match-row ${isPinned ? 'is-pinned-row' : ''} ${isLive ? 'is-live-row' : (isFinal ? 'is-final-row' : 'is-pre-row')}" data-open-match="${g.id}">
         <div class="sf-time-col">
           <span class="sf-time-main">${timeMain}</span>
           <span class="sf-time-status ${isLive ? 'is-live' : ''}">${statusLbl}</span>
@@ -6327,7 +6391,6 @@
           <div class="sf-team-line">
             ${homeLogo ? `<img src="${homeLogo}" alt="" decoding="async" />` : ''}
             <span class="sf-team-name ${homeMuted ? 'is-muted' : ''}">@ ${homeShort}</span>
-            
           </div>
           ${toMiniHtml}
         </div>
@@ -6337,8 +6400,11 @@
             <span class="sf-score-line ${isLive ? 'is-live' : ''} ${homeMuted ? 'is-muted' : ''}">${homeScoreHtml}</span>
           ` : ''}
         </div>
+        <button type="button" class="sf-pin-btn ${isPinned ? 'is-pinned' : ''}" data-pin-game="${pinKey}" aria-label="${isPinned ? 'Desafixar jogo do topo' : 'Fixar jogo no topo'}" title="${isPinned ? 'Desafixar do topo' : 'Fixar no topo'}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </button>
         <div class="sf-chevron">›</div>
-      </button>
+      </div>
     `;
   }
 
@@ -6449,15 +6515,9 @@
         if (byDay.has(key)) byDay.get(key).push(g);
       });
 
-      // Ordena dentro de cada dia: Ao Vivo -> Agendados (por horário) -> Finalizados (por horário)
-      const stateOrder = (st) => (st === "in" ? 0 : (st === "pre" ? 1 : 2));
+      // Ordena dentro de cada dia: Fixados no topo -> Ao Vivo -> Agendados -> Finalizados (por horário)
       for (const [isoDay, arr] of byDay.entries()) {
-        arr.sort((a, b) => {
-          const sa = stateOrder(a.gameState);
-          const sb = stateOrder(b.gameState);
-          if (sa !== sb) return sa - sb;
-          return String(a.timeBRT || "").localeCompare(String(b.timeBRT || ""));
-        });
+        byDay.set(isoDay, __sortGamesWithPinnedFirst(arr));
       }
 
       const effectiveDayIso = (selectedMonthDayIso && selectedMonthDayIso !== "all")
@@ -6553,9 +6613,12 @@
 
       let htmlOut = calStripHtml;
       const tagSuffix = isToday ? " • Hoje" : (isTomorrow ? " • Amanhã" : "");
-      const subSummary = liveCountToday > 0
-        ? `${liveCountToday} LIVE • ${selectedDayGames.length} jogos`
-        : `${selectedDayGames.length} ${selectedDayGames.length === 1 ? "jogo" : "jogos"}`;
+      const pinnedCountToday = selectedDayGames.filter(__isGamePinned).length;
+      const summaryParts = [];
+      if (liveCountToday > 0) summaryParts.push(`${liveCountToday} LIVE`);
+      if (pinnedCountToday > 0) summaryParts.push(`${pinnedCountToday} ${pinnedCountToday === 1 ? "fixado" : "fixados"}`);
+      summaryParts.push(`${selectedDayGames.length} ${selectedDayGames.length === 1 ? "jogo" : "jogos"}`);
+      const subSummary = summaryParts.join(" • ");
       const liveFilterBtnHtml = liveCountToday > 0
         ? `<button type="button" class="sf-live-filter-btn ${window.__gmOnlyLiveFilter ? 'active' : ''}" id="btnGmLiveOnlyToggle"><span class="gm-cal-live-dot" style="${window.__gmOnlyLiveFilter ? 'background:#fff;box-shadow:none;' : ''}"></span><span>${window.__gmOnlyLiveFilter ? 'Ver todos' : 'LIVE'}</span></button>`
         : "";
@@ -6638,8 +6701,8 @@
         };
       }
     } else {
-      const todayGames = gamesData.filter(g => (g.dateBucket || "today") === "today");
-      const tomorrowGames = gamesData.filter(g => g.dateBucket === "tomorrow");
+      const todayGames = __sortGamesWithPinnedFirst(gamesData.filter(g => (g.dateBucket || "today") === "today"));
+      const tomorrowGames = __sortGamesWithPinnedFirst(gamesData.filter(g => g.dateBucket === "tomorrow"));
 
       let htmlOut = "";
       if (gameDateFilter === "all" || gameDateFilter === "today") {
@@ -6796,12 +6859,34 @@
       };
     });
 
-    list.querySelectorAll("button[data-open-match]").forEach(btn => {
-      btn.onclick = () => {
-        const tid = btn.dataset.openMatch;
+    list.querySelectorAll("button[data-pin-game]").forEach(pinBtn => {
+      pinBtn.onclick = (e) => {
+        e.stopPropagation();
+        const pk = pinBtn.dataset.pinGame;
+        if (!pk) return;
+        __togglePinnedGame(pk);
+        if (typeof __tapHaptic === "function") __tapHaptic(8);
+        renderGames();
+      };
+    });
+
+    list.querySelectorAll("[data-open-match]").forEach(row => {
+      const openRowMatch = () => {
+        const tid = row.dataset.openMatch;
         const g = (gamesData || []).find(x => x.id === tid)
           || (Array.isArray(monthCachedGames) ? monthCachedGames.find(x => x.id === tid) : null);
         if (g) openMatchDetailModal(g, true);
+      };
+      row.onclick = (e) => {
+        if (e.target && e.target.closest && e.target.closest(".sf-pin-btn")) return;
+        openRowMatch();
+      };
+      row.onkeydown = (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          if (e.target && e.target.closest && e.target.closest(".sf-pin-btn")) return;
+          e.preventDefault();
+          openRowMatch();
+        }
       };
     });
 

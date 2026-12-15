@@ -14251,3 +14251,68 @@ html, body {
   padding: 6px 14px 8px !important;
   min-height: 42px !important;
 }
+
+/* ============================================================================
+   SAFESTATS V90 — FIXAR JOGOS FAVORITOS NO TOPO (ESTRELA OLED + DESTAQUE)
+   ============================================================================ */
+.sf-match-row {
+  grid-template-columns: 60px 1fr auto 30px 10px !important;
+  gap: 10px !important;
+}
+
+.sf-match-row.is-pinned-row:not(.is-live-row) {
+  border-color: rgba(251, 191, 36, 0.28) !important;
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.065) 0%, rgba(19, 26, 38, 0.97) 26%, rgba(14, 19, 30, 0.98) 100%) !important;
+}
+
+.sf-match-row.is-pinned-row:not(.is-live-row)::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, #FDE68A, #F59E0B);
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.45);
+}
+
+.sf-pin-btn {
+  width: 30px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #475569;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s ease, background-color 0.16s ease;
+}
+
+.sf-pin-btn:active {
+  transform: scale(0.84);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.sf-pin-btn svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sf-pin-btn.is-pinned {
+  color: #FBBF24;
+}
+
+.sf-pin-btn.is-pinned svg {
+  fill: #FBBF24;
+  stroke: #FBBF24;
+  filter: drop-shadow(0 0 5px rgba(251, 191, 36, 0.45));
+}
