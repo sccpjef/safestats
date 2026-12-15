@@ -13732,3 +13732,180 @@ button:active:not(:disabled),
   opacity: 0.78;
   white-space: nowrap;
 }
+
+/* ============================================================================
+   SAFESTATS V81 — PADRONIZAÇÃO VISUAL OLED PRO EM TODO O APP
+   ============================================================================ */
+
+/* 1. Tokens globais OLED (fundo profundo, superfícies limpas e bordas sutis) */
+:root {
+  --bg: #05070B;
+  --surface: #0B0F17;
+  --surface-2: #111723;
+  --border: rgba(148, 163, 184, 0.13);
+  --text: #F8FAFC;
+  --muted: #8B9BB4;
+}
+
+html, body {
+  background: #05070B !important;
+  color: #F8FAFC;
+}
+
+/* Barra superior e navegação inferior no mesmo tom OLED com linha sutil */
+.topbar, header.topbar, .app-header {
+  background: rgba(5, 7, 11, 0.92) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.10) !important;
+}
+.bottom-nav, nav.bottom-nav {
+  background: rgba(7, 10, 16, 0.96) !important;
+  border-top: 1px solid rgba(148, 163, 184, 0.12) !important;
+}
+.nav-btn.active {
+  background: rgba(16, 185, 129, 0.12) !important;
+  border-color: rgba(52, 211, 153, 0.34) !important;
+}
+
+/* Cards genéricos em todas as abas */
+.card {
+  background: linear-gradient(180deg, #0C111B 0%, #080C14 100%) !important;
+  border: 1px solid rgba(148, 163, 184, 0.11) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32) !important;
+}
+
+/* Segmentadores (Jogos/Notícias, Bilhetes/Analisar, Gráficos/Tabela/Confronto) */
+.tk-main-seg,
+.sh-subtabs {
+  background: #0A0E16 !important;
+  border: 1px solid rgba(148, 163, 184, 0.12) !important;
+  border-radius: 14px !important;
+  padding: 4px !important;
+}
+.tk-main-seg-btn.active,
+.sh-subtab.active {
+  background: #131B28 !important;
+  border: 1px solid rgba(52, 211, 153, 0.36) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* 2. Aba TENDÊNCIAS (OLED Pro) */
+#tab-trends .tr-card,
+#tab-trends .tr-pro-card {
+  background: linear-gradient(180deg, #0D121D 0%, #080C14 100%) !important;
+  border: 1px solid rgba(148, 163, 184, 0.12) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28) !important;
+}
+#tab-trends .tr-search-wrap,
+#tab-trends input[type="search"],
+#tab-trends input[type="text"] {
+  background: #0A0F18 !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+  border-radius: 12px !important;
+}
+#tab-trends .chip,
+#tab-trends .tr-filter-pill {
+  background: #0B1019 !important;
+  border: 1px solid rgba(148, 163, 184, 0.14) !important;
+  border-radius: 999px !important;
+}
+#tab-trends .chip.active,
+#tab-trends .tr-filter-pill.active {
+  background: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(52, 211, 153, 0.45) !important;
+  color: #FFFFFF !important;
+}
+
+/* 3. Aba TIMES (OLED Pro) */
+#tab-teams .tm-card,
+#tab-teams .tm-tile,
+#tab-teams .tm-kpi-box,
+#tab-teams .tm-game-row,
+#tab-teams .tm-roster-row,
+#tab-teams .tm-live-card {
+  background: linear-gradient(180deg, #0D121D 0%, #080C14 100%) !important;
+  border: 1px solid rgba(148, 163, 184, 0.12) !important;
+  border-radius: 15px !important;
+}
+#tab-teams .tm-hero-card {
+  background: linear-gradient(180deg, #0F1624 0%, #080C14 100%) !important;
+  border: 1px solid rgba(148, 163, 184, 0.14) !important;
+  border-radius: 18px !important;
+}
+#tab-teams .tm-search-box,
+#tab-teams input[type="search"],
+#tab-teams input[type="text"] {
+  background: #0A0F18 !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+  border-radius: 12px !important;
+}
+
+/* 4. Aba NOTÍCIAS (OLED Pro) */
+#gmSubNews .nw-card {
+  background: linear-gradient(180deg, #0D121D 0%, #080C14 100%) !important;
+  border: 1px solid rgba(148, 163, 184, 0.12) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.26) !important;
+}
+#gmSubNews .nw-filter-pill {
+  background: #0B1019 !important;
+  border: 1px solid rgba(148, 163, 184, 0.14) !important;
+  border-radius: 999px !important;
+}
+#gmSubNews .nw-filter-pill.active {
+  background: #141C2B !important;
+  border-color: rgba(248, 250, 252, 0.45) !important;
+  color: #FFFFFF !important;
+}
+
+/* 5. Aba BILHETES & ANALISAR (OLED Pro) */
+#tab-tickets .tk-card-pro,
+#tab-tickets .tk-empty-pro,
+#tab-tickets .an-leg-card {
+  background: linear-gradient(180deg, #0D121D 0%, #080C14 100%) !important;
+  border: 1px solid rgba(148, 163, 184, 0.12) !important;
+  border-radius: 16px !important;
+}
+#tab-tickets .tk-filter-btn {
+  background: #0B1019 !important;
+  border: 1px solid rgba(148, 163, 184, 0.14) !important;
+  border-radius: 999px !important;
+}
+#tab-tickets .tk-filter-btn.active {
+  background: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(52, 211, 153, 0.45) !important;
+  color: #FFFFFF !important;
+}
+
+/* 6. Aba JOGADOR (Busca, Tabela e Confronto) + Modais OLED */
+#tab-player .pl-search-stage,
+#tab-player .search-box,
+#tab-player input[type="search"],
+#tab-player input[type="text"] {
+  background: #0A0F18 !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+  border-radius: 14px !important;
+}
+.md-modal-sheet,
+.lp-sheet,
+.tr-filter-sheet,
+.nw-reader-sheet,
+.odds-modal-card {
+  background: #06090F !important;
+  border-top: 1px solid rgba(148, 163, 184, 0.14) !important;
+}
+.md-lux-stage {
+  background: linear-gradient(180deg, #0D1320 0%, #06090F 100%) !important;
+}
+.md-box-table th,
+.md-box-table td {
+  border-bottom-color: rgba(148, 163, 184, 0.08) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tipografia tabular global para números e placares */
+.tr-pct, .tr-avg, .tm-score-txt, .tk-leg-val, .sf-score-line {
+  font-variant-numeric: tabular-nums;
+}
