@@ -22,14 +22,14 @@
   <meta name="twitter:description" content="Estatísticas da NBA, tendências de jogadores, lesões e bilhetes em um só lugar." />
   <link rel="preconnect" href="https://a.espncdn.com" crossorigin />
   <link rel="dns-prefetch" href="https://a.espncdn.com" />
-  <meta name="safestats-version" content="91" />
+  <meta name="safestats-version" content="92" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <script>
     (function () {
       var verMeta = document.querySelector('meta[name="safestats-version"]');
-      var CUR_VER = (verMeta && verMeta.getAttribute("content")) || "91";
+      var CUR_VER = (verMeta && verMeta.getAttribute("content")) || "92";
       var lastCheck = 0;
       function checkAppUpdate() {
         var now = Date.now();
@@ -62,7 +62,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=91" />
+  <link rel="stylesheet" href="./styles.min.css?v=92" />
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Pular para o conteúdo</a>
@@ -81,7 +81,7 @@
   <div class="ss-splash-track"><div class="ss-splash-fill"></div></div>
   <div class="ss-splash-sub">NBA Analytics</div>
 </div>
-<div class="ptr-indicator" id="ptrIndicator" aria-label="Sincronizar"><svg class="ss-ptr-svg" id="ptrSvgIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></div>
+<div class="ptr-indicator" id="ptrIndicator" role="status" aria-label="Sincronizar"><svg class="ss-ptr-svg" id="ptrSvgIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></div>
 
 <div class="top-sticky-wrap">
   <header class="topbar">
@@ -100,6 +100,10 @@
       </div>
     </div>
     <div class="topbar-actions">
+      <button type="button" class="sync-chip" id="lastSyncChip" title="Última atualização dos dados" aria-label="Última atualização dos dados">
+        <span class="sync-dot" aria-hidden="true"></span>
+        <span id="lastSyncChipText">—</span>
+      </button>
       <button type="button" class="btn-refresh-all btn-global-search" id="btnGlobalSearch" aria-label="Busca rápida" title="Buscar jogador ou time"><svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
       <button type="button" class="btn-refresh-all" id="btnRefreshAll" aria-label="Sincronizar" title="Sincronizar"><svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button>
     </div>
@@ -1100,7 +1104,7 @@
   </div>
 
 
-<script src="./app.js?v=91" defer></script>
+<script src="./app.min.js?v=92" defer></script>
 
   <!-- Modal / Tela de Detalhes do Jogo (Placar, Tempo & Box Score em Tempo Real) -->
 

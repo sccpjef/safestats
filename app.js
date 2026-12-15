@@ -535,36 +535,46 @@
     }
   }
 
+  // site.api.espn.com devolve 403 para chamadas de navegador e não libera CORS.
+  // O host site.web.api.espn.com serve os mesmos endpoints com CORS liberado,
+  // então o app passa a funcionar sem depender do proxy /api/espn do deploy.
+  function __toEspnCorsHost(rawUrl) {
+    return String(rawUrl || "").replace(/^https:\/\/site\.api\.espn\.com\//i, "https://site.web.api.espn.com/");
+  }
+
   async function fetchFreshJson(url) {
+    const directUrl = __toEspnCorsHost(url);
     const proxyUrl = __toSameOriginApiProxy(url);
     if (!proxyUrl) {
-      return await __fetchJsonWithTimeout(url, 8000, true);
+      return await __fetchJsonWithTimeout(directUrl, 8000, true);
     }
 
-    if (__espnProxyMode === "auto") {
+    if (__espnProxyMode === "direct") {
       try {
-        const winner = await Promise.any([
-          __fetchJsonWithTimeout(url, 3200, true).then(data => ({ mode: "direct-first", data })),
-          __fetchJsonWithTimeout(proxyUrl, 4500, true).then(data => ({ mode: "proxy-first", data }))
-        ]);
-        __espnProxyMode = winner.mode;
-        return winner.data;
+        return await __fetchJsonWithTimeout(directUrl, 7000, true);
       } catch (_) {
-        __espnProxyMode = "proxy-first";
         return await __fetchJsonWithTimeout(proxyUrl, 7000, true);
       }
     }
 
-    const preferProxy = __espnProxyMode === "proxy-first";
-    const primaryUrl = preferProxy ? proxyUrl : url;
-    const backupUrl = preferProxy ? url : proxyUrl;
+    if (__espnProxyMode === "proxy") {
+      try {
+        return await __fetchJsonWithTimeout(proxyUrl, 5000, true);
+      } catch (_) {
+        return await __fetchJsonWithTimeout(directUrl, 7000, true);
+      }
+    }
 
     try {
-      return await __fetchJsonWithTimeout(primaryUrl, 3800, true);
+      const winner = await Promise.any([
+        __fetchJsonWithTimeout(directUrl, 4200, true).then(data => ({ mode: "direct", data })),
+        __fetchJsonWithTimeout(proxyUrl, 6000, true).then(data => ({ mode: "proxy", data }))
+      ]);
+      __espnProxyMode = winner.mode;
+      return winner.data;
     } catch (_) {
-      const data = await __fetchJsonWithTimeout(backupUrl, 6500, true);
-      __espnProxyMode = preferProxy ? "direct-first" : "proxy-first";
-      return data;
+      // Se os dois caminhos falharem, tenta o host direto mais uma vez.
+      return await __fetchJsonWithTimeout(directUrl, 8000, true);
     }
   }
   function showToast(msg) {
@@ -622,6 +632,47 @@
     }
   }
 
+  // ===== INDICADOR "ÚLTIMA ATUALIZAÇÃO" (chip no topo) =====
+  let __lastDataSyncMs = 0;
+
+  function __renderLastSyncChip() {
+    const chip = $("lastSyncChip");
+    const txt = $("lastSyncChipText");
+    if (!chip || !txt) return;
+    if (!__lastDataSyncMs) {
+      chip.classList.add("is-unknown");
+      txt.textContent = "—";
+      chip.title = "Ainda não foi possível ler a data de atualização dos dados";
+      chip.setAttribute("aria-label", "Última atualização dos dados desconhecida");
+      return;
+    }
+    const ageMs = Math.max(0, Date.now() - __lastDataSyncMs);
+    const label = __nwTimeAgoPt(__lastDataSyncMs) || "";
+    chip.classList.remove("is-unknown");
+    chip.classList.toggle("is-stale", ageMs > 3 * 3600 * 1000);
+    txt.textContent = label;
+    const abs = __formatShortBrtTs(new Date(__lastDataSyncMs).toISOString());
+    chip.title = abs ? `Dados atualizados em ${abs} (horário de Brasília). Toque para sincronizar.` : "Toque para sincronizar";
+    chip.setAttribute("aria-label", label === "agora" ? "Dados atualizados agora mesmo" : `Dados atualizados há ${label}`);
+  }
+
+  function __markDataSync(rawTs) {
+    if (!rawTs) return;
+    const ts = typeof rawTs === "number" ? rawTs : new Date(rawTs).getTime();
+    if (!ts || Number.isNaN(ts)) return;
+    if (ts > __lastDataSyncMs) {
+      __lastDataSyncMs = ts;
+      __renderLastSyncChip();
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const chip = $("lastSyncChip");
+    if (chip) chip.addEventListener("click", () => { $("btnRefreshAll")?.click(); });
+    __renderLastSyncChip();
+  });
+  setInterval(() => { if (__lastDataSyncMs) __renderLastSyncChip(); }, 60000);
+
   async function loadOfficialTrackingJson() {
     try {
       const res = await fetch(`./tracking.json?_t=${Date.now()}`, { cache: "no-store" });
@@ -630,6 +681,7 @@
       if (data && data.players && typeof data.players === "object") {
         __officialTrackingData = data;
         const tsLabel = __formatShortBrtTs(data.updated_at || data.generated_at || data.updatedAt);
+        __markDataSync(data.updated_at || data.generated_at || data.updatedAt);
         const badge = $("trackingSyncBadge");
         if (badge && tsLabel) {
           badge.textContent = `Track ${tsLabel}`;
@@ -651,6 +703,7 @@
       if (!res.ok) return false;
       const data = await res.json();
       if (!data || !Array.isArray(data.games) || data.games.length < 30) return false;
+      __markDataSync(data.updated_at || data.generated_at);
 
       const byEv = new Map();
       data.games.forEach(g => {
@@ -1141,8 +1194,8 @@
     const isHttp = typeof location !== "undefined" && /^https?:$/i.test(location.protocol || "");
     const urls = isHttp
       ? [
-          `/api/translate/translate_a/single?client=gtx&sl=en&tl=pt&dt=t&q=${q}`,
-          `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=pt&dt=t&q=${q}`
+          `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=pt&dt=t&q=${q}`,
+          `/api/translate/translate_a/single?client=gtx&sl=en&tl=pt&dt=t&q=${q}`
         ]
       : [`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=pt&dt=t&q=${q}`];
 
@@ -2118,6 +2171,7 @@
           paintIfVisible();
         }
         const tsNw = __formatShortBrtTs(data?.updated_at);
+        __markDataSync(data?.updated_at);
         if (tsNw && $("nwFeedSubKicker") && !__nwLastFetchTs) {
           $("nwFeedSubKicker").textContent = `NBA • Radar e Lesões • ${tsNw}`;
         }
@@ -2136,7 +2190,7 @@
 
     const pPtApi = __nwFetchJsonFast(
       "/api/espn/apis/site/v2/sports/basketball/nba/news?lang=pt&region=br&limit=25",
-      "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/news?lang=pt&region=br&limit=25",
+      "https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/news?lang=pt&region=br&limit=25",
       3800
     ).then(data => {
       const rawArts = Array.isArray(data?.articles) ? data.articles : [];
@@ -2171,7 +2225,7 @@
 
     const pInj = __nwFetchJsonFast(
       "/api/espn/apis/site/v2/sports/basketball/nba/injuries",
-      "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries",
+      "https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/injuries",
       4000
     ).then(data => {
       const teams = Array.isArray(data?.injuries) ? data.injuries : [];

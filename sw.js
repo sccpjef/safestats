@@ -6,13 +6,13 @@
  *  - Requisições /api/* e cross-origin não são interceptadas.
  * A versão abaixo deve ser atualizada junto com o index.html (tools/bump_version.py).
  */
-const SW_VERSION = "91";
+const SW_VERSION = "92";
 const CACHE_NAME = `safestats-v${SW_VERSION}`;
 const CORE_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=91",
-  "./app.js?v=91",
+  "./styles.min.css?v=92",
+  "./app.min.js?v=92",
   "./manifest.json",
   "./icon.svg",
   "./icon-192.png",

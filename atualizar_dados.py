@@ -626,7 +626,15 @@ def build_news():
     except Exception:
         pass
 
-    underdog_list = []
+    # Os posts coletados em underdog_map precisam ir para o JSON
+    # (antes ficavam só na memória e o news.json saía com underdog vazio).
+    underdog_list = sorted(
+        underdog_map.values(),
+        key=lambda x: x.get("_ts") or 0,
+        reverse=True,
+    )[:80]
+    for _ud in underdog_list:
+        _ud.pop("_ts", None)
     articles.sort(key=lambda x: x["_ts"], reverse=True)
 
     write_json("news.json", {

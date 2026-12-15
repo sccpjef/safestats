@@ -14,7 +14,13 @@
 /styles.css
   Cache-Control: no-cache, no-store, must-revalidate
 
+/styles.min.css
+  Cache-Control: no-cache, no-store, must-revalidate
+
 /app.js
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/app.min.js
   Cache-Control: no-cache, no-store, must-revalidate
 
 /sw.js

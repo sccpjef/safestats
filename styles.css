@@ -8589,7 +8589,7 @@
       font-weight: 800;
       letter-spacing: 0.9px;
       text-transform: uppercase;
-      color: #6B7280;
+      color: #7C8698;
       line-height: 1.1;
     }
     .gm-app-month {
@@ -8757,7 +8757,7 @@
       font-weight: 800;
       letter-spacing: 0.45px;
       text-transform: uppercase;
-      color: #6B7280;
+      color: #94A0B0;
       line-height: 1.1;
     }
     .gm-cal-day.is-today .gm-cal-wd {
@@ -8783,7 +8783,7 @@
       gap: 3px;
       font-size: 9px;
       font-weight: 800;
-      color: #64748B;
+      color: #96A2B4;
       line-height: 1;
       margin-top: 1px;
       font-variant-numeric: tabular-nums;
@@ -11388,7 +11388,7 @@
 
     /* ===== V47: CALENDÁRIO COMPLETO DO MÊS (SEM SUMIR DATAS) + ACABAMENTO DESKTOP/MOBILE ===== */
     .gm-cal-day.is-empty:not(.active):not(.is-today) {
-      opacity: 0.52;
+      opacity: 0.8;
     }
     .gm-cal-day.is-empty:not(.active):hover {
       opacity: 0.92;
@@ -14373,4 +14373,55 @@ html {
 
 @media (forced-colors: active) {
   :focus-visible { outline: 2px solid CanvasText; }
+}
+
+/* ===== Indicador de última atualização (chip no topo) ===== */
+.sync-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 31px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: #121721;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #94A3B8;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.sync-chip .sync-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #34D399;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.14);
+  flex-shrink: 0;
+}
+
+.sync-chip.is-stale {
+  color: #FBBF24;
+  border-color: rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.sync-chip.is-stale .sync-dot {
+  background: #F59E0B;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+}
+
+.sync-chip.is-unknown { opacity: 0.55; }
+.sync-chip:active { transform: scale(0.94); }
+
+@media (max-width: 380px) {
+  .sync-chip { padding: 0 7px; font-size: 10px; gap: 5px; }
 }
