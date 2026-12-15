@@ -5883,7 +5883,7 @@
       side,
       basketPts,
       flashSeq: globalScoreFlashSeq,
-      expiresAt: Date.now() + 1850
+      expiresAt: Date.now() + 2500
     };
   }
 
@@ -5924,13 +5924,18 @@
     return item;
   }
 
-  function renderAnimatedScoreSideHtml(ptsStr, basketPts, flashSeq = 0) {
+  function renderAnimatedScoreSideHtml(ptsStr, basketPts, flashSeq = 0, side = "away") {
     const hasBasket = basketPts > 0;
     const flashCls = hasBasket ? "just-scored" : "";
+    const dirCls = side === "home" ? "is-from-left" : "is-from-right";
+    const ballSvg = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#F97316" stroke="#18181B" stroke-width="1.2"/><path d="M1.8 12h20.4M12 1.8v20.4M4.8 4.8c3.6 3.2 3.6 11.2 0 14.4M19.2 4.8c-3.6 3.2-3.6 11.2 0 14.4" fill="none" stroke="#18181B" stroke-width="1.45" stroke-linecap="round"/></svg>`;
+    const ballHtml = hasBasket
+      ? `<span class="score-ball-pop ${dirCls}" data-fseq="${flashSeq}">${ballSvg}</span>`
+      : "";
     const popHtml = hasBasket
       ? `<span class="score-delta-pop" data-fseq="${flashSeq}">+${basketPts}</span>`
       : "";
-    return `<span class="score-num-wrap">${popHtml}<span class="score-num-val ${flashCls}" data-fseq="${flashSeq}">${ptsStr}</span></span>`;
+    return `<span class="score-num-wrap">${ballHtml}${popHtml}<span class="score-num-val ${flashCls}" data-fseq="${flashSeq}">${ptsStr}</span></span>`;
   }
 
   function shortTeamDisplay(fullName, abbr) {
@@ -6136,8 +6141,8 @@
       const fl = isLive ? getActiveScoreFlash(key) : null;
       const awayBasket = fl?.side === "away" ? fl.basketPts : 0;
       const homeBasket = fl?.side === "home" ? fl.basketPts : 0;
-      awayScoreHtml = isLive ? renderAnimatedScoreSideHtml(aStr, awayBasket, fl?.flashSeq || 0) : aStr;
-      homeScoreHtml = isLive ? renderAnimatedScoreSideHtml(hStr, homeBasket, fl?.flashSeq || 0) : hStr;
+      awayScoreHtml = isLive ? renderAnimatedScoreSideHtml(aStr, awayBasket, fl?.flashSeq || 0, "home") : aStr;
+      homeScoreHtml = isLive ? renderAnimatedScoreSideHtml(hStr, homeBasket, fl?.flashSeq || 0, "home") : hStr;
     }
 
     const toEntry = (isLive && g.eventId) ? __liveTimeoutStateCache.get(String(g.eventId))?.state : null;
@@ -10591,7 +10596,7 @@
 
     const luxScoreHtml = state === "pre"
       ? `<div class="md-lux-score is-vs">VS</div>`
-      : `<div class="md-lux-score">${renderAnimatedScoreSideHtml(awayPts, modalFlash?.side === "away" ? modalFlash.basketPts : 0, modalFlash?.flashSeq || 0)}<span class="md-lux-score-sep">-</span>${renderAnimatedScoreSideHtml(homePts, modalFlash?.side === "home" ? modalFlash.basketPts : 0, modalFlash?.flashSeq || 0)}</div>`;
+      : `<div class="md-lux-score">${renderAnimatedScoreSideHtml(awayPts, modalFlash?.side === "away" ? modalFlash.basketPts : 0, modalFlash?.flashSeq || 0, "away")}<span class="md-lux-score-sep">-</span>${renderAnimatedScoreSideHtml(homePts, modalFlash?.side === "home" ? modalFlash.basketPts : 0, modalFlash?.flashSeq || 0, "home")}</div>`;
 
     if ($("mdHeroBox")) {
       const heroEl = $("mdHeroBox");
