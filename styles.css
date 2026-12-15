@@ -14001,3 +14001,198 @@ html, body {
   color: #FFFFFF !important;
   box-shadow: 0 0 14px rgba(239, 68, 68, 0.42) !important;
 }
+
+/* ============================================================================
+   SAFESTATS V83 — ACABAMENTO NATIVO iOS + BUSCA GLOBAL + RECONEXÃO DE REDE
+   ============================================================================ */
+
+/* Grupo de botões no topo direito (Lupa + Sincronizar) */
+.topbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Transição suave ao alternar abas principais e sub-abas */
+@keyframes ssNativeTabIn {
+  0%   { opacity: 0; transform: translate3d(0, 6px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.tab-panel.active,
+.sh-panel.active {
+  animation: ssNativeTabIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Banner discreto de status de rede (offline / reconectado) */
+.net-status-banner {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px 14px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  text-align: center;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+.net-status-banner.is-visible {
+  display: flex;
+}
+.net-status-banner.is-offline {
+  background: rgba(239, 68, 68, 0.16);
+  border-bottom-color: rgba(248, 113, 113, 0.32);
+  color: #FCA5A5;
+}
+.net-status-banner.is-online {
+  background: rgba(16, 185, 129, 0.16);
+  border-bottom-color: rgba(52, 211, 153, 0.35);
+  color: #6EE7B7;
+}
+.net-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+/* Modal de Busca Global Rápida (Spotlight OLED) */
+.gs-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  background: rgba(3, 5, 9, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) 12px 20px;
+}
+.gs-backdrop.open {
+  display: flex;
+}
+.gs-sheet {
+  width: 100%;
+  max-width: 520px;
+  background: #0A0E16;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 18px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+  animation: ssNativeTabIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.gs-input-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 12px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  background: #0D121D;
+}
+.gs-ico {
+  width: 17px;
+  height: 17px;
+  stroke: #94A3B8;
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+.gs-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #F8FAFC;
+  font-size: 15px;
+  font-weight: 600;
+}
+.gs-input::placeholder {
+  color: #64748B;
+}
+.gs-close-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  color: #CBD5E1;
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gs-results {
+  max-height: 62vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.gs-sec-lbl {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: #64748B;
+  padding: 6px 6px 2px;
+}
+.gs-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(148, 163, 184, 0.08);
+  color: #F8FAFC;
+  text-align: left;
+  cursor: pointer;
+}
+.gs-item:active {
+  background: rgba(52, 211, 153, 0.12);
+  border-color: rgba(52, 211, 153, 0.35);
+}
+.gs-item-img {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  object-fit: cover;
+  object-position: top center;
+  background: #111827;
+  flex-shrink: 0;
+}
+.gs-item-img.is-team {
+  object-fit: contain;
+  padding: 3px;
+}
+.gs-item-main {
+  flex: 1;
+  min-width: 0;
+}
+.gs-item-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #F8FAFC;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gs-item-sub {
+  font-size: 11px;
+  color: #8B9BB4;
+}
+.gs-item-tag {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.12);
+  color: #CBD5E1;
+}

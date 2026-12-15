@@ -6,14 +6,14 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="SafeStats" />
-  <meta name="theme-color" content="#07090C" />
-  <meta name="safestats-version" content="82" />
+  <meta name="theme-color" content="#05070B" />
+  <meta name="safestats-version" content="83" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <script>
     (function () {
-      var CUR_VER = "82";
+      var CUR_VER = "83";
       var lastCheck = 0;
       function checkAppUpdate() {
         var now = Date.now();
@@ -46,7 +46,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=82" />
+  <link rel="stylesheet" href="./styles.css?v=83" />
 </head>
 <body>
 <div class="ss-splash-overlay" id="ssSplashScreen" aria-hidden="true">
@@ -81,8 +81,12 @@
         <svg class="ss-wordmark" viewBox="0 0 218 28" height="22" aria-label="SafeStats" role="img"><text x="0" y="21" fill="currentColor" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif" font-size="22" font-weight="900" font-style="italic" letter-spacing="0.8">SAFE</text><g transform="translate(65, 5)"><rect x="0" y="10" width="4" height="8" rx="1.5" fill="#10B981"/><rect x="6" y="5" width="4" height="13" rx="1.5" fill="#10B981"/><rect x="12" y="0" width="4" height="18" rx="1.5" fill="#34D399"/></g><text x="86" y="21" fill="#10B981" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif" font-size="22" font-weight="900" font-style="italic" letter-spacing="0.8">STATS</text></svg>
       </div>
     </div>
-    <button type="button" class="btn-refresh-all" id="btnRefreshAll" aria-label="Sincronizar" title="Sincronizar"><svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button>
+    <div class="topbar-actions">
+      <button type="button" class="btn-refresh-all btn-global-search" id="btnGlobalSearch" aria-label="Busca rápida" title="Buscar jogador ou time"><svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
+      <button type="button" class="btn-refresh-all" id="btnRefreshAll" aria-label="Sincronizar" title="Sincronizar"><svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button>
+    </div>
   </header>
+  <div id="netStatusBanner" class="net-status-banner" role="status" aria-live="polite"></div>
 
 </div>
 
@@ -1078,7 +1082,7 @@
   </div>
 
 
-<script src="./app.js?v=82" defer></script>
+<script src="./app.js?v=83" defer></script>
 
   <!-- Modal / Tela de Detalhes do Jogo (Placar, Tempo & Box Score em Tempo Real) -->
 
@@ -1136,6 +1140,19 @@
       <div class="lp-footer">
         <button type="button" class="lp-footer-btn" id="btnLpOpenFullCard">Card do jogador</button>
       </div>
+    </div>
+  </div>
+
+
+  <!-- BUSCA GLOBAL RÁPIDA (v83) -->
+  <div class="gs-backdrop" id="globalSearchModal" role="dialog" aria-modal="true" aria-label="Busca rápida">
+    <div class="gs-sheet" id="gsSheet">
+      <div class="gs-input-row">
+        <svg class="gs-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="search" id="gsInput" class="gs-input" placeholder="Buscar jogador ou time NBA..." autocomplete="off" autocorrect="off" spellcheck="false" />
+        <button type="button" class="gs-close-btn" id="btnCloseGlobalSearch">Fechar</button>
+      </div>
+      <div class="gs-results" id="gsResults"></div>
     </div>
   </div>
 

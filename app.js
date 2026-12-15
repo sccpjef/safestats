@@ -16996,4 +16996,219 @@
     document.addEventListener("DOMContentLoaded", __initAllBottomSheets);
   }
 
+
+
+  // ============================================================================
+  // SAFESTATS V83 — BUSCA GLOBAL RÁPIDA + SWIPE ENTRE SUB-ABAS + RECONEXÃO AUTO
+  // ============================================================================
+
+  // 1) Busca Global Rápida (Jogadores + Times NBA de qualquer tela)
+  function __initGlobalSearchV83() {
+    const openBtn = $("btnGlobalSearch");
+    const modal = $("globalSearchModal");
+    const input = $("gsInput");
+    const resultsEl = $("gsResults");
+    const closeBtn = $("btnCloseGlobalSearch");
+    if (!openBtn || !modal || !input || !resultsEl || openBtn.dataset.gsBound === "1") return;
+    openBtn.dataset.gsBound = "1";
+
+    const closeGs = () => {
+      modal.classList.remove("open");
+      input.blur();
+    };
+
+    const jumpToMainTab = (tabId) => {
+      const navBtn = document.querySelector(`.nav-btn[data-tab="${tabId}"]`);
+      if (navBtn) navBtn.click();
+    };
+
+    const renderGsResults = (rawQuery) => {
+      const q = normName(rawQuery || "").trim();
+      const matchedTeams = (NBA_TEAMS || []).filter(t => {
+        if (!q) return false;
+        const hay = normName(`${t.name} ${t.abbr} ${(t.aliases || []).join(" ")}`);
+        return hay.includes(q);
+      }).slice(0, 5);
+
+      const poolMap = new Map();
+      const addCandidate = (p) => {
+        if (!p || !p.name) return;
+        const k = normName(p.name);
+        if (!poolMap.has(k)) poolMap.set(k, p);
+      };
+      (trendsPool || []).forEach(addCandidate);
+      Object.values(FALLBACK_PLAYERS || {}).forEach(addCandidate);
+
+      const allPlayers = Array.from(poolMap.values());
+      const matchedPlayers = q
+        ? allPlayers.filter(p => normName(`${p.name} ${p.team || ""}`).includes(q)).slice(0, 8)
+        : allPlayers.slice(0, 6);
+
+      let out = "";
+      if (matchedTeams.length) {
+        out += `<div class="gs-sec-lbl">Times NBA</div>`;
+        out += matchedTeams.map(t => `
+          <button type="button" class="gs-item" data-gs-team="${t.abbr}">
+            <img class="gs-item-img is-team" src="${getTeamLogoUrl(t)}" alt="${t.abbr}" />
+            <div class="gs-item-main">
+              <div class="gs-item-title">${t.name}</div>
+              <div class="gs-item-sub">Abrir página do time • ${t.abbr}</div>
+            </div>
+            <span class="gs-item-tag">TIME</span>
+          </button>
+        `).join("");
+      }
+
+      if (matchedPlayers.length) {
+        out += `<div class="gs-sec-lbl">${q ? "Jogadores" : "Sugestões rápidas"}</div>`;
+        out += matchedPlayers.map(p => {
+          const pic = getPlayerHeadshotUrl(p.id, p.headshot);
+          return `
+            <button type="button" class="gs-item" data-gs-player="${encodeURIComponent(p.name)}">
+              ${pic ? `<img class="gs-item-img" src="${pic}" alt="" onerror="this.style.display='none'" />` : `<div class="gs-item-img"></div>`}
+              <div class="gs-item-main">
+                <div class="gs-item-title">${p.name}</div>
+                <div class="gs-item-sub">${p.team || "NBA"}${p.pos ? ` • ${p.pos}` : ""}</div>
+              </div>
+              <span class="gs-item-tag">GRÁFICO</span>
+            </button>
+          `;
+        }).join("");
+      }
+
+      if (!out) {
+        out = `<div class="empty-state" style="padding:18px 10px;">Nenhum jogador ou time encontrado para "${rawQuery}".</div>`;
+      }
+      resultsEl.innerHTML = out;
+
+      resultsEl.querySelectorAll("[data-gs-team]").forEach(btn => {
+        btn.onclick = () => {
+          const abbr = btn.dataset.gsTeam;
+          const tm = NBA_TEAMS.find(x => x.abbr === abbr);
+          closeGs();
+          if (tm) {
+            jumpToMainTab("tab-teams");
+            setTimeout(() => {
+              if (typeof __openTeamDetail === "function") __openTeamDetail(tm, false);
+            }, 60);
+          }
+        };
+      });
+
+      resultsEl.querySelectorAll("[data-gs-player]").forEach(btn => {
+        btn.onclick = () => {
+          const pName = decodeURIComponent(btn.dataset.gsPlayer || "");
+          const found = allPlayers.find(x => x.name === pName);
+          closeGs();
+          if (found) {
+            jumpToMainTab("tab-player");
+            setTimeout(() => {
+              if (typeof selectPlayer === "function") selectPlayer(found);
+            }, 60);
+          }
+        };
+      });
+    };
+
+    openBtn.addEventListener("click", () => {
+      modal.classList.add("open");
+      input.value = "";
+      renderGsResults("");
+      setTimeout(() => input.focus(), 40);
+    });
+    if (closeBtn) closeBtn.addEventListener("click", closeGs);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeGs();
+    });
+    input.addEventListener("input", () => renderGsResults(input.value));
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeGs();
+    });
+  }
+
+  // 2) Swipe lateral suave entre sub-abas (Jogador e Detalhe da Partida)
+  function __bindHorizontalSubtabSwipe(containerEl, getButtonsFn, edgeGuardPx = 42) {
+    if (!containerEl || containerEl.dataset.hSwipeBound === "1") return;
+    containerEl.dataset.hSwipeBound = "1";
+    let sx = 0, sy = 0, st = 0, blocked = false;
+
+    containerEl.addEventListener("touchstart", (e) => {
+      if (!e.touches || e.touches.length !== 1) return;
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+      st = Date.now();
+      blocked = sx <= edgeGuardPx || Boolean(e.target?.closest("input, textarea, select, .sh-chart-scroll, .sh-stat-strip, .sh-filters-row, .md-box-wrap, .table-wrap"));
+    }, { passive: true });
+
+    containerEl.addEventListener("touchend", (e) => {
+      if (blocked || !st || !e.changedTouches || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - sx;
+      const dy = e.changedTouches[0].clientY - sy;
+      const dt = Date.now() - st;
+      st = 0;
+      if (dt > 550 || Math.abs(dx) < 58 || Math.abs(dx) < Math.abs(dy) * 1.45) return;
+
+      const btns = Array.from(getButtonsFn() || []).filter(b => b && b.offsetParent !== null);
+      if (btns.length < 2) return;
+      const curIdx = btns.findIndex(b => b.classList.contains("active"));
+      if (curIdx === -1) return;
+      const nextIdx = dx < 0 ? curIdx + 1 : curIdx - 1;
+      if (nextIdx >= 0 && nextIdx < btns.length) {
+        if (typeof __tapHaptic === "function") __tapHaptic(6);
+        btns[nextIdx].click();
+      }
+    }, { passive: true });
+  }
+
+  // 3) Reconexão automática de rede (4G / Wi-Fi)
+  function __initNetworkReconnectV83() {
+    const banner = $("netStatusBanner");
+    if (!banner || window.__ssNetV83Bound) return;
+    window.__ssNetV83Bound = true;
+    let hideTimer = null;
+
+    const showNetBanner = (mode, text, autoHideMs = 0) => {
+      clearTimeout(hideTimer);
+      banner.className = `net-status-banner is-visible ${mode === "offline" ? "is-offline" : "is-online"}`;
+      banner.innerHTML = `<span class="net-dot"></span><span>${text}</span>`;
+      if (autoHideMs > 0) {
+        hideTimer = setTimeout(() => {
+          banner.classList.remove("is-visible");
+        }, autoHideMs);
+      }
+    };
+
+    window.addEventListener("offline", () => {
+      showNetBanner("offline", "Sem conexão • aguardando rede para atualizar...", 0);
+    });
+
+    window.addEventListener("online", async () => {
+      showNetBanner("online", "Conexão restabelecida • sincronizando placares...", 0);
+      try {
+        if (typeof runAutoLiveSync === "function") {
+          await runAutoLiveSync(false);
+        }
+        if (typeof startAutoLiveLoop === "function") {
+          startAutoLiveLoop();
+        }
+      } catch (_) {}
+      showNetBanner("online", "Placares atualizados!", 2200);
+    });
+
+    if (navigator.onLine === false) {
+      showNetBanner("offline", "Sem conexão • exibindo dados em cache", 0);
+    }
+  }
+
+  const __bootV83 = () => {
+    __initGlobalSearchV83();
+    __initNetworkReconnectV83();
+    __bindHorizontalSubtabSwipe($("playerDetailsView"), () => document.querySelectorAll("#shSubtabs .sh-subtab"), 38);
+    __bindHorizontalSubtabSwipe($("mdBodyContent"), () => document.querySelectorAll("#mdSubtabs .md-subtab-btn"), 48);
+  };
+  __bootV83();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", __bootV83);
+  }
+
 })();
