@@ -7,13 +7,13 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="SafeStats" />
   <meta name="theme-color" content="#07090C" />
-  <meta name="safestats-version" content="79" />
+  <meta name="safestats-version" content="80" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <script>
     (function () {
-      var CUR_VER = "79";
+      var CUR_VER = "80";
       var lastCheck = 0;
       function checkAppUpdate() {
         var now = Date.now();
@@ -46,7 +46,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=79" />
+  <link rel="stylesheet" href="./styles.css?v=80" />
 </head>
 <body>
 <div class="ss-splash-overlay" id="ssSplashScreen" aria-hidden="true">
@@ -140,7 +140,7 @@
           <button type="button" class="gm-today-jump-btn" id="btnJumpTodayGames">Hoje</button>
           <button type="button" class="gm-live-sync-pill" id="btnRefreshGames" title="Sincronizar jogos ao vivo">
             <span class="gm-live-sync-dot"></span>
-            <span id="gmLiveSyncTxt">Ao Vivo</span>
+            <span id="gmLiveSyncTxt">LIVE</span>
           </button>
         </div>
       </div>
@@ -411,7 +411,7 @@
           <div class="sh-subcard-pills">
             <span class="sh-table-line-pill" id="shTableLinePill">PTS • O 17.5</span>
             <span class="badge badge-muted" id="trackingSyncBadge" style="display:none;"></span>
-            <span class="badge badge-muted" id="gamelogSource">Ao Vivo</span>
+            <span class="badge badge-muted" id="gamelogSource">LIVE</span>
           </div>
         </div>
         <div class="table-wrap sh-table-wrap-pro">
@@ -704,7 +704,7 @@
     <!-- Cabeçalho Nativo da Aba Bilhetes -->
     <div class="tk-app-hdr">
       <div class="tk-app-hdr-left">
-        <span class="tk-app-kicker">Gestão • Ao Vivo</span>
+        <span class="tk-app-kicker">Gestão • LIVE</span>
         <span class="tk-app-title">Meus Bilhetes</span>
         <div class="tk-sync-sub" id="liveBoxScoreStatus">Toque no ícone ao lado para sincronizar</div>
       </div>
@@ -818,7 +818,7 @@
         <span class="an-app-kicker">Raio-X • L5 · L10 · L20</span>
         <span class="an-app-title">Analisar Bilhete</span>
       </div>
-      <span class="an-inj-pill" id="anInjStatusBadge">Lesões: Ao Vivo</span>
+      <span class="an-inj-pill" id="anInjStatusBadge">Lesões: LIVE</span>
     </div>
 
     <div class="an-upload-collapsed" id="anUploadCollapsedBar" style="display:none;">
@@ -1078,7 +1078,7 @@
   </div>
 
 
-<script src="./app.js?v=79" defer></script>
+<script src="./app.js?v=80" defer></script>
 
   <!-- Modal / Tela de Detalhes do Jogo (Placar, Tempo & Box Score em Tempo Real) -->
 
@@ -1097,7 +1097,7 @@
           </div>
           <div class="md-lux-top-center">
             <span class="md-lux-league">EUA, NBA</span>
-            <span class="md-lux-sync-sub" id="mdSyncHint">Ao Vivo</span>
+            <span class="md-lux-sync-sub" id="mdSyncHint">LIVE</span>
           </div>
           <div class="md-lux-top-right">
             <button type="button" class="md-lux-icon-btn" id="btnRefreshMatchModal" title="Atualizar placar" aria-label="Atualizar placar">

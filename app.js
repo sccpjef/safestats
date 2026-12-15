@@ -2743,7 +2743,7 @@
       const pLbl = toState.period <= 4 ? `Q${toState.period}` : `OT${toState.period - 4}`;
       return `${pLbl} ${toState.clock}`;
     }
-    return txt || "Ao Vivo";
+    return txt || "LIVE";
   }
 
   // Cache de spread ao vivo da The Odds API (quando usuário possui chave salva)
@@ -5647,7 +5647,7 @@
           if (typeof playerGamelogCache !== "undefined" && player.id) {
             playerGamelogCache.set(String(player.id), JSON.parse(JSON.stringify(player)));
           }
-          if (isUiTarget && $("gamelogSource")) $("gamelogSource").textContent = "Ao Vivo";
+          if (isUiTarget && $("gamelogSource")) $("gamelogSource").textContent = "LIVE";
         }
       }
       if (!isUiTarget || isStale()) return;
@@ -6121,7 +6121,7 @@
     if (m) return `Q${m[2]} ${m[1]}`;
     const mOt = txt.match(/(\d+:\d+|\d+\.\d+)\s*-\s*(\d*OT)/i);
     if (mOt) return `${mOt[2]} ${mOt[1]}`;
-    return txt.length > 10 ? txt.slice(0, 10) : (txt || "AO VIVO");
+    return txt.length > 10 ? txt.slice(0, 10) : (txt || "LIVE");
   }
 
 
@@ -6489,7 +6489,7 @@
       if (liveSyncBtn && !liveSyncBtn.classList.contains("is-syncing") && !liveSyncBtn.classList.contains("is-synced-ok")) {
         liveSyncBtn.classList.toggle("has-live", totalLiveAll > 0);
         if (liveSyncTxt) {
-          liveSyncTxt.textContent = totalLiveAll > 0 ? `${totalLiveAll} Ao Vivo` : "Ao Vivo";
+          liveSyncTxt.textContent = totalLiveAll > 0 ? `${totalLiveAll} LIVE` : "LIVE";
         }
       }
 
@@ -6554,10 +6554,10 @@
       let htmlOut = calStripHtml;
       const tagSuffix = isToday ? " • Hoje" : (isTomorrow ? " • Amanhã" : "");
       const subSummary = liveCountToday > 0
-        ? `${liveCountToday} ao vivo • ${selectedDayGames.length} jogos`
+        ? `${liveCountToday} LIVE • ${selectedDayGames.length} jogos`
         : `${selectedDayGames.length} ${selectedDayGames.length === 1 ? "jogo" : "jogos"}`;
       const liveFilterBtnHtml = liveCountToday > 0
-        ? `<button type="button" class="sf-live-filter-btn ${window.__gmOnlyLiveFilter ? 'active' : ''}" id="btnGmLiveOnlyToggle"><span class="gm-cal-live-dot" style="${window.__gmOnlyLiveFilter ? 'background:#fff;box-shadow:none;' : ''}"></span><span>${window.__gmOnlyLiveFilter ? 'Ver todos' : 'Só Ao Vivo'}</span></button>`
+        ? `<button type="button" class="sf-live-filter-btn ${window.__gmOnlyLiveFilter ? 'active' : ''}" id="btnGmLiveOnlyToggle"><span class="gm-cal-live-dot" style="${window.__gmOnlyLiveFilter ? 'background:#fff;box-shadow:none;' : ''}"></span><span>${window.__gmOnlyLiveFilter ? 'Ver todos' : 'LIVE'}</span></button>`
         : "";
 
       if (visibleDayGames.length > 0) {
@@ -8721,7 +8721,7 @@
       const hhmm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
       const liveCount = events.filter(e => e.status?.type?.state === "in").length;
       const trackedPlayers = Object.keys(livePlayersMap).length;
-      $("liveBoxScoreStatus").innerHTML = `<span style="color:var(--green);">●</span> Atualizado às ${hhmm}${liveCount > 0 ? ` • ${liveCount} ao vivo` : ''}`;
+      $("liveBoxScoreStatus").innerHTML = `<span style="color:var(--green);">●</span> Atualizado às ${hhmm}${liveCount > 0 ? ` • ${liveCount} LIVE` : ''}`;
 
       renderSavedTickets();
       if (!silent) showToast(`Placar ao vivo atualizado (${hhmm})!`);
@@ -8903,7 +8903,7 @@
         const isLive = realGm.state === "in";
         const isFinal = realGm.state === "post";
         const badgeText = isLive
-          ? `${realGm.scoreLine || ""} • ${realGm.clock || "Ao vivo"}`.trim()
+          ? `${realGm.scoreLine || ""} • ${realGm.clock || "LIVE"}`.trim()
           : (isFinal ? `Final • ${realGm.scoreLine || ""}`.trim() : `Pré-jogo • ${realGm.clock || "Aguardando"}`);
         return {
           key,
@@ -9164,7 +9164,7 @@
             : effStatus === "red"
               ? `<span class="tk-leg-status-dot red" title="Red">✕</span>`
               : (live && live.state === "in")
-                ? `<span class="tk-leg-status-dot live" title="Ao vivo">●</span>`
+                ? `<span class="tk-leg-status-dot live" title="LIVE">●</span>`
                 : `<span class="tk-leg-status-dot pre" title="Pré-jogo">◷</span>`;
 
           // Breakdown ao vivo para combinadas (Pts+Reb+Ass, P+R, P+A, R+A)
@@ -9260,7 +9260,7 @@
             </div>
             <div class="tk-collapsed-strip" data-toggle-tk="${tkKey}">
               <span>Toque p/ abrir (${tk.legs.length}) • Deslize ◄ p/ excluir</span>
-              ${liveLegsCount > 0 ? `<span class="badge badge-blue" style="font-size:10px; padding:1px 6px;">● ${liveLegsCount} ao vivo</span>` : ''}
+              ${liveLegsCount > 0 ? `<span class="badge badge-blue" style="font-size:10px; padding:1px 6px;">● ${liveLegsCount} LIVE</span>` : ''}
             </div>
             <div class="tk-body-wrap">
               ${groupsHtml}
@@ -10187,7 +10187,7 @@
 
     const isAtLatest = totalLen > 0 && __rtState.activePlayIdx >= totalLen - 1 && !__rtState.showPossessionBeat;
     const statusLabel = state === "in"
-      ? (isAtLatest ? '<span class="md-rt-live-dot"></span><span>Ao Vivo • Último lance</span>' : '<span class="md-rt-live-dot"></span><span>Animando sequência...</span>')
+      ? (isAtLatest ? '<span class="md-rt-live-dot"></span><span>LIVE • Último lance</span>' : '<span class="md-rt-live-dot"></span><span>Animando sequência...</span>')
       : (totalLen > 0 ? `Lance ${__rtState.activePlayIdx + 1} de ${totalLen}` : "Sem lances ainda");
 
     const ctrlHtml = totalLen > 0 ? `
@@ -10742,7 +10742,7 @@
     }
 
     const badgeClass = state === "in" ? "" : (state === "post" ? "post" : "pre");
-    const badgeLabel = state === "in" ? "● AO VIVO" : (state === "post" ? "ENCERRADO" : "PRÉ-JOGO");
+    const badgeLabel = state === "in" ? "● LIVE" : (state === "post" ? "ENCERRADO" : "PRÉ-JOGO");
 
     const mdTimeoutState = (activeMatchSummary && typeof __extractLiveTimeoutState === "function")
       ? __extractLiveTimeoutState(activeMatchSummary, g)
@@ -11764,7 +11764,7 @@
     try {
       activeMatchSummary = await fetchFreshJson(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${gameObj.eventId}`);
       const nowStr = new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", second: "2-digit" });
-      if ($("mdSyncHint")) $("mdSyncHint").textContent = `Ao Vivo • ${nowStr}`;
+      if ($("mdSyncHint")) $("mdSyncHint").textContent = `LIVE • ${nowStr}`;
       renderMatchModalContent();
       if (!silent && !wasAlreadyOpen) showToast("Estatísticas do jogo atualizadas!");
     } catch (_) {
@@ -12118,7 +12118,7 @@
       await Promise.allSettled(tasks);
       if (!isBackground) {
         const nowStr = new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        if ($("syncStatusTxt")) $("syncStatusTxt").textContent = `Ao vivo • ${nowStr}`;
+        if ($("syncStatusTxt")) $("syncStatusTxt").textContent = `LIVE • ${nowStr}`;
       }
     } catch (_) {
     } finally {
@@ -13407,7 +13407,7 @@
       homeLogo,
       awayScore: awayScore ?? 0,
       homeScore: homeScore ?? 0,
-      clockLabel: gLive?.clockLabel || schedLive?.shortDetail || "AO VIVO",
+      clockLabel: gLive?.clockLabel || schedLive?.shortDetail || "LIVE",
       awayLinescores: Array.isArray(gLive?.awayLinescores) ? gLive.awayLinescores : [],
       homeLinescores: Array.isArray(gLive?.homeLinescores) ? gLive.homeLinescores : [],
       modalGameObj: gLive || schedLive?.modalGameObj || null
@@ -13426,7 +13426,7 @@
       const awayC = comps.find(c => c.homeAway === "away") || comps[0] || {};
       const homeC = comps.find(c => c.homeAway === "home") || comps[1] || {};
       const stType = comp?.status?.type?.state || "in";
-      const clockLabel = comp?.status?.type?.shortDetail || comp?.status?.type?.detail || "AO VIVO";
+      const clockLabel = comp?.status?.type?.shortDetail || comp?.status?.type?.detail || "LIVE";
       const awayScore = __tmExtractScoreNum(awayC.score);
       const homeScore = __tmExtractScoreNum(homeC.score);
       const awayLines = Array.isArray(awayC.linescores) ? awayC.linescores.map(x => x?.displayValue ?? x?.value ?? "-") : [];
@@ -13514,7 +13514,7 @@
     const sData = sumEntry?.data || null;
     const awayScore = sData?.awayScore ?? live.awayScore;
     const homeScore = sData?.homeScore ?? live.homeScore;
-    const clockLabel = sData?.clockLabel || live.clockLabel || "AO VIVO";
+    const clockLabel = sData?.clockLabel || live.clockLabel || "LIVE";
     const awayLines = (sData?.awayLines && sData.awayLines.length) ? sData.awayLines : live.awayLinescores;
     const homeLines = (sData?.homeLines && sData.homeLines.length) ? sData.homeLines : live.homeLinescores;
     const leaders = Array.isArray(sData?.leaders) ? sData.leaders : [];
@@ -13573,14 +13573,14 @@
     const tmToState = sData?.timeoutState || (live.eventId ? __liveTimeoutStateCache.get(String(live.eventId))?.state : null);
     const tmAwayRgb = typeof __getTeamGlowRgb === "function" ? __getTeamGlowRgb(live.awayAbbr || live.awayName) : "239, 68, 68";
     const tmHomeRgb = typeof __getTeamGlowRgb === "function" ? __getTeamGlowRgb(live.homeAbbr || live.homeName) : "59, 130, 246";
-    const tmClockNice = __formatBroadcastClock(clockLabel, "in", tmToState, "Ao Vivo");
+    const tmClockNice = __formatBroadcastClock(clockLabel, "in", tmToState, "LIVE");
     const tmClockCls = "";
     const tmDotsHtml = __buildLuxTimeoutDotsHtml(tmToState);
 
     box.innerHTML = `
       <div class="tm-live-card" style="--away-glow-rgb:${tmAwayRgb}; --home-glow-rgb:${tmHomeRgb};">
         <div class="tm-live-hdr" style="margin-bottom:8px;">
-          <span class="tm-live-tag"><span class="gm-live-dot"></span>AO VIVO</span>
+          <span class="tm-live-tag"><span class="gm-live-dot"></span>LIVE</span>
           <span style="font-size:10.5px; font-weight:700; color:#9CA3AF;">EUA, NBA</span>
         </div>
         <div class="md-lux-grid" style="margin-bottom:10px;">
@@ -13606,7 +13606,7 @@
         </div>
         ${qTableHtml}
         ${leadersHtml}
-        <button type="button" class="tm-live-open-btn" id="tmOpenLiveModalBtn">Ver Placar Completo & Box Score Ao Vivo →</button>
+        <button type="button" class="tm-live-open-btn" id="tmOpenLiveModalBtn">Ver Placar Completo & Box Score LIVE →</button>
       </div>
     `;
 
@@ -14712,7 +14712,7 @@
         const dayStr = __formatNextGameDayShort({ brtDayIso: gInfo.brtDayIso, dateBucket: "today" });
         const timeStr = (gInfo.timeBRT || "").replace(/\s*BRT/i, "").trim();
         const locStr = gInfo.isHome ? "CASA" : "FORA";
-        const whenLine = gInfo.state === "in" ? (gInfo.shortDetail || "AO VIVO") : `${dayStr} ${timeStr}`.trim();
+        const whenLine = gInfo.state === "in" ? (gInfo.shortDetail || "LIVE") : `${dayStr} ${timeStr}`.trim();
         heroNextEl.innerHTML = `
           <div class="tm-hero-next-lbl">
             <span>PRÓXIMO</span>
@@ -14757,7 +14757,7 @@
             `;
           } else if (g.state === "in") {
             rightHtml = `
-              <span class="badge badge-red">AO VIVO</span>
+              <span class="badge badge-red">LIVE</span>
               <span class="tm-score-txt">${g.teamScore ?? 0}–${g.oppScore ?? 0}</span>
             `;
           } else {
@@ -14786,7 +14786,7 @@
         let out = "";
         if (__tmSchedFilter === "all") {
           if (liveGames.length) {
-            out += `<div class="tm-sched-sec-hdr"><span>Ao Vivo Agora</span><span>${liveGames.length}</span></div>` + liveGames.map(renderRow).join("");
+            out += `<div class="tm-sched-sec-hdr"><span>LIVE Agora</span><span>${liveGames.length}</span></div>` + liveGames.map(renderRow).join("");
           }
           if (upcoming.length) {
             const nextSlice = upcoming.slice(0, 6);
@@ -16479,7 +16479,7 @@
     let refLine = 0;
     let overOddStr = "—";
     let underOddStr = "—";
-    let bookBadge = "Ao Vivo";
+    let bookBadge = "LIVE";
 
     const cachedPl = typeof findCachedPlayerByIdOrName === "function"
       ? findCachedPlayerByIdOrName(pl.id, pl.name)
@@ -16496,7 +16496,7 @@
       if (realOver && realOver.match) {
         refLine = Number(realOver.match.point || probeLine);
         overOddStr = realOver.match.price.toFixed(2);
-        bookBadge = "Ao Vivo";
+        bookBadge = "LIVE";
         const realUnder = __lookupRealOddForProp(pl.name, __lpSheetState.teamAbbr, "pts", refLine, "under");
         if (realUnder && realUnder.match) {
           underOddStr = realUnder.match.price.toFixed(2);
@@ -16652,7 +16652,7 @@
         const lineTxt = `${pl.name} (${__lpSheetState.teamAbbr}): ${pl.pts} PTS, ${pl.reb} REB, ${pl.ast} AST • FG ${__lpFmtSlash(pl.fg)}, 3PT ${__lpFmtSlash(pl.tp3)} (${pl.min}) • SafeStats`;
         try {
           if (navigator.share) {
-            await navigator.share({ title: `${pl.name} • Ao Vivo`, text: lineTxt });
+            await navigator.share({ title: `${pl.name} • LIVE`, text: lineTxt });
           } else if (navigator.clipboard) {
             await navigator.clipboard.writeText(lineTxt);
             showToast("Estatísticas copiadas!");
