@@ -6128,7 +6128,7 @@
       const hStr = parts[1] ?? "0";
       const aNum = parseInt(aStr, 10) || 0;
       const hNum = parseInt(hStr, 10) || 0;
-      if (isFinal) {
+      if (isFinal || isLive) {
         if (aNum < hNum) awayMuted = true;
         else if (hNum < aNum) homeMuted = true;
       }
@@ -6147,7 +6147,7 @@
     const toMiniHtml = "";
 
     return `
-      <button type="button" class="sf-match-row" data-open-match="${g.id}">
+      <button type="button" class="sf-match-row ${isLive ? 'is-live-row' : (isFinal ? 'is-final-row' : 'is-pre-row')}" data-open-match="${g.id}">
         <div class="sf-time-col">
           <span class="sf-time-main">${timeMain}</span>
           <span class="sf-time-status ${isLive ? 'is-live' : ''}">${statusLbl}</span>
@@ -6217,6 +6217,7 @@
       for (let i = 0; i < curRows.length; i++) {
         const cr = curRows[i];
         const nr = nextRows[i];
+        if (cr.className !== nr.className) cr.className = nr.className;
 
         const cTime = cr.querySelector(".sf-time-col");
         const nTime = nr.querySelector(".sf-time-col");

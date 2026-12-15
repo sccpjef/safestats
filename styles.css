@@ -12932,3 +12932,165 @@ button:active:not(:disabled),
 .md-subtab-btn {
   min-height: 36px;
 }
+
+/* ============================================================================
+   SAFESTATS V74 — REDESIGN PREMIUM DA LISTA DE JOGOS (ESTILO APPLE SPORTS / PRO)
+   ============================================================================ */
+.sf-date-card {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  overflow: visible !important;
+  margin-bottom: 16px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sf-league-hdr {
+  background: linear-gradient(180deg, rgba(22, 30, 46, 0.92), rgba(15, 22, 34, 0.88)) !important;
+  border: 1px solid rgba(148, 163, 184, 0.14) !important;
+  border-radius: 14px !important;
+  padding: 11px 14px !important;
+  margin-bottom: 2px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.sf-nba-pill {
+  padding: 5px 8px !important;
+  border-radius: 8px !important;
+  font-size: 9.5px !important;
+  box-shadow: 0 2px 8px rgba(29, 66, 138, 0.35);
+}
+
+.sf-league-title {
+  font-size: 14px !important;
+  letter-spacing: -0.25px;
+}
+
+.sf-league-sub {
+  font-size: 11px !important;
+  color: #94A3B8 !important;
+  margin-top: 1px;
+}
+
+.sf-match-row {
+  position: relative;
+  background: linear-gradient(180deg, rgba(20, 27, 40, 0.96), rgba(14, 19, 30, 0.96)) !important;
+  border: 1px solid rgba(148, 163, 184, 0.12) !important;
+  border-radius: 15px !important;
+  padding: 12px 14px 12px 16px !important;
+  gap: 12px !important;
+  grid-template-columns: 62px 1fr auto 14px !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+}
+
+/* Barra lateral sutil para jogos AO VIVO */
+.sf-match-row.is-live-row {
+  border-color: rgba(248, 113, 113, 0.22) !important;
+  background: linear-gradient(90deg, rgba(239, 68, 68, 0.08) 0%, rgba(19, 26, 38, 0.97) 26%, rgba(14, 19, 30, 0.98) 100%) !important;
+}
+.sf-match-row.is-live-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, #FB7185, #EF4444);
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.55);
+}
+
+.sf-match-row:active {
+  background: rgba(30, 41, 59, 0.95) !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+}
+
+/* Coluna de horário e relógio com divisor vertical sutil */
+.sf-time-col {
+  padding-right: 10px;
+  border-right: 1px solid rgba(148, 163, 184, 0.10);
+  gap: 3px !important;
+}
+.sf-time-main {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  color: #64748B !important;
+  font-variant-numeric: tabular-nums;
+}
+.sf-time-status {
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.2px;
+  font-variant-numeric: tabular-nums;
+}
+.sf-time-status.is-live {
+  color: #FB7185 !important;
+}
+
+/* Badge de Tempo Técnico mais refinado */
+.sf-live-pause-badge {
+  margin-top: 2px;
+  padding: 2px 6px !important;
+  font-size: 8.5px !important;
+  letter-spacing: 0.3px;
+  border-radius: 6px !important;
+  background: rgba(245, 158, 11, 0.14) !important;
+  border: 1px solid rgba(245, 158, 11, 0.35) !important;
+  color: #FBBF24 !important;
+}
+
+/* Times e escudos com mais respiro */
+.sf-teams-col {
+  gap: 8px !important;
+}
+.sf-team-line {
+  gap: 9px !important;
+}
+.sf-team-line img {
+  width: 22px !important;
+  height: 22px !important;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
+}
+.sf-team-name {
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  color: #F8FAFC !important;
+}
+.sf-team-name.is-muted {
+  color: #94A3B8 !important;
+  font-weight: 600 !important;
+}
+
+/* Placar com contraste claro entre quem está na frente e quem está atrás */
+.sf-scores-col {
+  gap: 8px !important;
+  min-width: 34px !important;
+}
+.sf-score-line {
+  font-size: 16px !important;
+  font-weight: 900 !important;
+  line-height: 22px !important;
+  color: #F8FAFC !important;
+  letter-spacing: -0.4px !important;
+}
+.sf-score-line.is-live {
+  color: #FFFFFF !important;
+}
+.sf-score-line.is-live.is-muted {
+  color: #94A3B8 !important;
+  font-weight: 700 !important;
+}
+.sf-score-line.is-muted {
+  color: #64748B !important;
+  font-weight: 700 !important;
+}
+
+.sf-chevron {
+  color: #475569 !important;
+  font-size: 16px !important;
+  opacity: 0.85 !important;
+}
