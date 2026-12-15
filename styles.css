@@ -12876,14 +12876,14 @@ html, body {
   overscroll-behavior: contain;
 }
 
-/* Virtualização nativa leve para listas longas (scroll manteiga no iPhone) */
-.sf-game-row,
+/* Estabiliza renderização na GPU sem causar piscadas no Safari iOS */
+.sf-match-row,
 .nw-card,
 .tk-card-pro,
 .tr-card,
 .tm-card {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 78px;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
 
 /* Reduz custo de GPU em cards roláveis (mantém visual limpo sem lag de blur) */

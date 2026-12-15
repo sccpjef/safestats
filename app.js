@@ -6155,11 +6155,11 @@
         </div>
         <div class="sf-teams-col">
           <div class="sf-team-line">
-            ${awayLogo ? `<img src="${awayLogo}" alt=""  loading="lazy" decoding="async" />` : ''}
+            ${awayLogo ? `<img src="${awayLogo}" alt="" decoding="async" />` : ''}
             <span class="sf-team-name ${awayMuted ? 'is-muted' : ''}">${awayShort}</span>
           </div>
           <div class="sf-team-line">
-            ${homeLogo ? `<img src="${homeLogo}" alt=""  loading="lazy" decoding="async" />` : ''}
+            ${homeLogo ? `<img src="${homeLogo}" alt="" decoding="async" />` : ''}
             <span class="sf-team-name ${homeMuted ? 'is-muted' : ''}">@ ${homeShort}</span>
             
           </div>
@@ -6174,6 +6174,76 @@
         <div class="sf-chevron">›</div>
       </button>
     `;
+  }
+
+  function __patchGamesListInPlace(listEl, htmlOut) {
+    if (!listEl || !listEl.children.length) return false;
+    try {
+      const tpl = document.createElement("template");
+      tpl.innerHTML = htmlOut;
+      const nextFrag = tpl.content;
+
+      const curRows = Array.from(listEl.querySelectorAll(".sf-match-row[data-open-match]"));
+      const nextRows = Array.from(nextFrag.querySelectorAll(".sf-match-row[data-open-match]"));
+      if (!curRows.length || curRows.length !== nextRows.length) return false;
+
+      // Confirma mesma data ativa no calendário (se existir)
+      const curActiveDay = listEl.querySelector(".gm-cal-day.active")?.dataset?.calDay || "";
+      const nextActiveDay = nextFrag.querySelector(".gm-cal-day.active")?.dataset?.calDay || "";
+      if (curActiveDay !== nextActiveDay) return false;
+
+      // Confirma mesma sequência exata de jogos
+      for (let i = 0; i < curRows.length; i++) {
+        if (curRows[i].dataset.openMatch !== nextRows[i].dataset.openMatch) return false;
+      }
+
+      // Atualiza contadores de cabeçalho sem destruir a lista
+      const curSubs = listEl.querySelectorAll(".sf-league-sub");
+      const nextSubs = nextFrag.querySelectorAll(".sf-league-sub");
+      if (curSubs.length === nextSubs.length) {
+        for (let i = 0; i < curSubs.length; i++) {
+          if (curSubs[i].textContent !== nextSubs[i].textContent) {
+            curSubs[i].textContent = nextSubs[i].textContent;
+          }
+        }
+      }
+      const curLivePill = listEl.querySelector(".gm-live-pill");
+      const nextLivePill = nextFrag.querySelector(".gm-live-pill");
+      if (curLivePill && nextLivePill && curLivePill.innerHTML !== nextLivePill.innerHTML) {
+        curLivePill.innerHTML = nextLivePill.innerHTML;
+      }
+
+      // Atualiza apenas relógio, placar e classe muted em cada card que realmente mudou
+      for (let i = 0; i < curRows.length; i++) {
+        const cr = curRows[i];
+        const nr = nextRows[i];
+
+        const cTime = cr.querySelector(".sf-time-col");
+        const nTime = nr.querySelector(".sf-time-col");
+        if (cTime && nTime && cTime.innerHTML !== nTime.innerHTML) {
+          cTime.innerHTML = nTime.innerHTML;
+        }
+
+        const cScore = cr.querySelector(".sf-scores-col");
+        const nScore = nr.querySelector(".sf-scores-col");
+        if (cScore && nScore && cScore.innerHTML !== nScore.innerHTML) {
+          cScore.innerHTML = nScore.innerHTML;
+        }
+
+        const cNames = cr.querySelectorAll(".sf-team-name");
+        const nNames = nr.querySelectorAll(".sf-team-name");
+        if (cNames.length === nNames.length) {
+          for (let j = 0; j < cNames.length; j++) {
+            if (cNames[j].className !== nNames[j].className) {
+              cNames[j].className = nNames[j].className;
+            }
+          }
+        }
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   function renderGames() {
@@ -6359,12 +6429,15 @@
         `;
       }
 
-      list.innerHTML = htmlOut;
+      const __patchedMonthInPlace = __patchGamesListInPlace(list, htmlOut);
+      if (!__patchedMonthInPlace) {
+        list.innerHTML = htmlOut;
 
-      // Centraliza automaticamente o dia selecionado na faixa horizontal do calendário
-      const activePillEl = list.querySelector(".gm-cal-day.active");
-      if (activePillEl && typeof activePillEl.scrollIntoView === "function") {
-        activePillEl.scrollIntoView({ behavior: "auto", inline: "center", block: "nearest" });
+        // Centraliza automaticamente o dia selecionado na faixa horizontal do calendário
+        const activePillEl = list.querySelector(".gm-cal-day.active");
+        if (activePillEl && typeof activePillEl.scrollIntoView === "function") {
+          activePillEl.scrollIntoView({ behavior: "auto", inline: "center", block: "nearest" });
+        }
       }
 
       const selectAndLoadDay = (targetIso) => {
@@ -6435,7 +6508,9 @@
         `;
       }
 
-      list.innerHTML = htmlOut;
+      if (!__patchGamesListInPlace(list, htmlOut)) {
+        list.innerHTML = htmlOut;
+      }
     }
 
     // Abre lista de jogadores do time clicado no confronto e permite saltar direto ao perfil
@@ -8865,7 +8940,7 @@
       three: "3PT", two: "2PT", dd: "DD", total: "TOTAL"
     };
 
-    box.innerHTML = filteredTickets.map(({ tk, tIdx, tkSt }) => {
+    const __nextTkHtml = filteredTickets.map(({ tk, tIdx, tkSt }) => {
       const tkKey = String(tk.id || tIdx);
       const isCollapsed = collapsedTicketIds.has(tkKey);
       const tkCardCls = tkSt === "green" ? "tk-green" : tkSt === "red" ? "tk-red" : "tk-pending";
@@ -9020,6 +9095,9 @@
         </div>
       `;
     }).join("");
+    if (box._lastRenderedHtml === __nextTkHtml) return;
+    box._lastRenderedHtml = __nextTkHtml;
+    box.innerHTML = __nextTkHtml;
 
     // Helper para fechar qualquer swipe aberto em outros bilhetes
     const closeAllSwipedTickets = (exceptWrap = null) => {
@@ -9902,7 +9980,7 @@
     } else if (curEv?.teamLogo) {
       avHtml = `<div class="rt-ticker-av is-logo-av"><img src="${curEv.teamLogo}" alt="${curEv.teamShort}"  loading="lazy" decoding="async" /></div>`;
     } else {
-      avHtml = `<div class="rt-ticker-av is-logo-av">${awayLogo ? `<img src="${awayLogo}" alt=""  loading="lazy" decoding="async" />` : "NBA"}</div>`;
+      avHtml = `<div class="rt-ticker-av is-logo-av">${awayLogo ? `<img src="${awayLogo}" alt="" decoding="async" />` : "NBA"}</div>`;
     }
 
     const tickerHtml = `
@@ -10515,36 +10593,47 @@
       : `<div class="md-lux-score">${renderAnimatedScoreSideHtml(awayPts, modalFlash?.side === "away" ? modalFlash.basketPts : 0, modalFlash?.flashSeq || 0)}<span class="md-lux-score-sep">-</span>${renderAnimatedScoreSideHtml(homePts, modalFlash?.side === "home" ? modalFlash.basketPts : 0, modalFlash?.flashSeq || 0)}</div>`;
 
     if ($("mdHeroBox")) {
-      $("mdHeroBox").innerHTML = `
-        <div class="md-lux-grid">
-          <div class="md-lux-side">
-            ${awayLogo ? `<img class="md-lux-logo" src="${awayLogo}" alt="${g.awayAbbr || g.away}"  loading="lazy" decoding="async" />` : ''}
-            <div class="md-lux-name">${g.away}</div>
-            ${awayRec ? `<div class="md-lux-rec">${awayRec}</div>` : ''}
-          </div>
-          <div class="md-lux-center">
+      const heroEl = $("mdHeroBox");
+      const heroKey = String(g.eventId || g.id || "");
+      const nextCenterHtml = `
             <div class="md-lux-clock ${luxClockCls}">${luxClockTxt}</div>
             ${luxScoreHtml}
             ${luxDotsHtml}
             ${luxPillHtml}
-          </div>
+          `;
+      const existingCenter = heroEl.dataset.heroEvId === heroKey ? heroEl.querySelector(".md-lux-center") : null;
+      if (existingCenter) {
+        if (existingCenter.innerHTML !== nextCenterHtml) {
+          existingCenter.innerHTML = nextCenterHtml;
+        }
+      } else {
+        heroEl.dataset.heroEvId = heroKey;
+        heroEl.innerHTML = `
+        <div class="md-lux-grid">
           <div class="md-lux-side">
-            ${homeLogo ? `<img class="md-lux-logo" src="${homeLogo}" alt="${g.homeAbbr || g.home}"  loading="lazy" decoding="async" />` : ''}
+            ${awayLogo ? `<img class="md-lux-logo" src="${awayLogo}" alt="${g.awayAbbr || g.away}" decoding="async" />` : ''}
+            <div class="md-lux-name">${g.away}</div>
+            ${awayRec ? `<div class="md-lux-rec">${awayRec}</div>` : ''}
+          </div>
+          <div class="md-lux-center">${nextCenterHtml}</div>
+          <div class="md-lux-side">
+            ${homeLogo ? `<img class="md-lux-logo" src="${homeLogo}" alt="${g.homeAbbr || g.home}" decoding="async" />` : ''}
             <div class="md-lux-name">${g.home}</div>
             ${homeRec ? `<div class="md-lux-rec">${homeRec}</div>` : ''}
           </div>
         </div>
       `;
+      }
     }
 
     if ($("mdTeamSwitch")) {
       $("mdTeamSwitch").style.display = (activeMatchSubtab === "boxscore" && !modalPlayerChartState) ? "grid" : "none";
       $("mdTeamSwitch").innerHTML = `
         <button type="button" class="md-t-btn ${activeMatchTeamSide === 'away' ? 'active' : ''}" data-mdside="away">
-          ${awayLogo ? `<img src="${awayLogo}" alt=""  loading="lazy" decoding="async" />` : ''}<span>${g.awayAbbr || g.away}</span>
+          ${awayLogo ? `<img src="${awayLogo}" alt="" decoding="async" />` : ''}<span>${g.awayAbbr || g.away}</span>
         </button>
         <button type="button" class="md-t-btn ${activeMatchTeamSide === 'home' ? 'active' : ''}" data-mdside="home">
-          ${homeLogo ? `<img src="${homeLogo}" alt=""  loading="lazy" decoding="async" />` : ''}<span>${g.homeAbbr || g.home}</span>
+          ${homeLogo ? `<img src="${homeLogo}" alt="" decoding="async" />` : ''}<span>${g.homeAbbr || g.home}</span>
         </button>
       `;
       $("mdTeamSwitch").querySelectorAll("button[data-mdside]").forEach(b => {
@@ -11843,7 +11932,6 @@
         tasks.push(openMatchDetailModal(freshGame, true));
       }
       await Promise.allSettled(tasks);
-      if (typeof renderSavedTickets === "function" && needTicketsLive) renderSavedTickets();
       if (!isBackground) {
         const nowStr = new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", second: "2-digit" });
         if ($("syncStatusTxt")) $("syncStatusTxt").textContent = `Ao vivo • ${nowStr}`;
