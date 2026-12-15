@@ -13279,3 +13279,311 @@ button:active:not(:disabled),
   background-size: 220% 100% !important;
   animation: ssShimmer 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite !important;
 }
+
+/* ============================================================================
+   SAFESTATS V77 — GRÁFICO DO JOGADOR ULTRA LIMPO & ORGANIZADO (OLED PRO)
+   ============================================================================ */
+
+/* Container principal sem borda dupla e com fundo dark OLED limpo */
+#sh-charts > .card {
+  background: #080B10 !important;
+  border: 1px solid rgba(148, 163, 184, 0.10) !important;
+  border-radius: 18px !important;
+  padding: 12px 12px 14px !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42) !important;
+}
+
+/* Cabeçalho enxuto: oculta o título genérico redundante e deixa só os botões compactos */
+#sh-charts > .card > .card-title {
+  margin-bottom: 8px !important;
+  padding: 0 !important;
+  border: none !important;
+  justify-content: flex-end !important;
+}
+#sh-charts > .card > .card-title > span:first-child {
+  display: none !important;
+}
+#sh-charts .sh-card-actions-group {
+  display: flex;
+  gap: 6px;
+}
+#sh-charts .btn-gen-card,
+#sh-charts #btnAutoSafe {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(148, 163, 184, 0.16) !important;
+  color: #CBD5E1 !important;
+  border-radius: 999px !important;
+  padding: 5px 11px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+}
+
+/* Barra de mercados (Pontos, Rebotes, Assistências...) em pílulas limpas */
+#sh-charts .sh-stat-strip {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  gap: 7px !important;
+  padding: 2px 0 10px !important;
+  margin-bottom: 4px !important;
+}
+#sh-charts .sh-stat-strip::-webkit-scrollbar {
+  display: none;
+}
+#sh-charts .sh-stat-strip button,
+#sh-charts .sh-stat-strip .chip {
+  flex: 0 0 auto !important;
+  border-radius: 999px !important;
+  padding: 7px 14px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(148, 163, 184, 0.16) !important;
+  color: #94A3B8 !important;
+  white-space: nowrap !important;
+}
+#sh-charts .sh-stat-strip button.active,
+#sh-charts .sh-stat-strip .chip.active {
+  background: #141A24 !important;
+  border-color: rgba(248, 250, 252, 0.55) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* Remove blocos duplicados que poluíam a tela (mantém no DOM para o JS) */
+#sh-charts .sh-kpi-bar,
+#sh-charts .sim-row,
+#sh-charts .hit-bar {
+  display: none !important;
+}
+
+/* Shell do gráfico fundido com o fundo escuro (sem caixa dentro de caixa) */
+#sh-charts .sh-chart-shell {
+  background: #06090E !important;
+  border: 1px solid rgba(148, 163, 184, 0.09) !important;
+  border-radius: 16px !important;
+  padding: 12px 10px 10px !important;
+  box-shadow: none !important;
+}
+
+/* Cabeçalho do jogador dentro do gráfico */
+#sh-charts .sh-chart-player-hdr {
+  padding: 2px 4px 12px !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.10) !important;
+  margin-bottom: 0 !important;
+}
+#sh-charts .sh-cp-avatar {
+  width: 48px !important;
+  height: 48px !important;
+  border-radius: 14px !important;
+  background: #111827 !important;
+  border: 1px solid rgba(148, 163, 184, 0.18) !important;
+}
+#sh-charts .sh-cp-name {
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.3px !important;
+  color: #FFFFFF !important;
+}
+#sh-charts .sh-cp-meta {
+  font-size: 11.5px !important;
+  color: #94A3B8 !important;
+}
+
+/* Barra de métricas: LINHA | ACERTO | MÉDIA */
+#sh-charts .sh-pro-metrics-bar {
+  display: grid !important;
+  grid-template-columns: 1.45fr 1.1fr 0.85fr !important;
+  gap: 10px !important;
+  padding: 12px 4px 12px !important;
+  background: transparent !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.08) !important;
+}
+#sh-charts .sh-pm-lbl {
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.7px !important;
+  color: #64748B !important;
+}
+#sh-charts .sh-pro-line-pill {
+  background: #0F141E !important;
+  border: 1px solid rgba(148, 163, 184, 0.20) !important;
+  border-radius: 11px !important;
+  padding: 3px 5px !important;
+  height: 34px !important;
+}
+#sh-charts .sh-inline-step {
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 8px !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: #E2E8F0 !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+}
+#sh-charts .sh-pro-line-center {
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  color: #FFFFFF !important;
+  font-variant-numeric: tabular-nums;
+}
+#sh-charts .sh-pm-val {
+  font-size: 15.5px !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Legenda compacta no topo direito (foco no switch O / U) */
+#sh-charts .sh-chart-legend {
+  padding: 8px 4px 2px !important;
+  margin-bottom: 0 !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+}
+#sh-charts .sh-risk-pill {
+  font-size: 9.5px !important;
+  padding: 3px 8px !important;
+  border-radius: 999px !important;
+  opacity: 0.9;
+}
+#sh-charts .sh-ou-switch {
+  background: #0F141E !important;
+  border: 1px solid rgba(148, 163, 184, 0.18) !important;
+  border-radius: 999px !important;
+  padding: 2px !important;
+  gap: 2px !important;
+}
+#sh-charts .sh-ou-btn {
+  min-width: 28px !important;
+  height: 24px !important;
+  border-radius: 999px !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+}
+#sh-charts .sh-ou-btn.active-over {
+  background: rgba(34, 197, 94, 0.22) !important;
+  color: #4ADE80 !important;
+  border-color: rgba(34, 197, 94, 0.45) !important;
+}
+#sh-charts .sh-ou-btn.active-under {
+  background: rgba(244, 63, 94, 0.22) !important;
+  color: #FB7185 !important;
+  border-color: rgba(244, 63, 94, 0.45) !important;
+}
+
+/* Área das barras: visual limpo estilo GameRead */
+#sh-charts .sh-chart-inner {
+  height: 256px !important;
+  gap: 7px !important;
+  padding: 18px 6px 64px 32px !important;
+}
+#sh-charts .sh-grid-line {
+  border-top: 1px solid rgba(148, 163, 184, 0.08) !important;
+}
+#sh-charts .sh-grid-lbl {
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  color: #64748B !important;
+  font-variant-numeric: tabular-nums;
+}
+#sh-charts .sh-ref-line {
+  border-top: 1.5px dashed rgba(248, 250, 252, 0.65) !important;
+  filter: none !important;
+}
+#sh-charts .sh-ref-tag {
+  left: -30px !important;
+  top: -9px !important;
+  background: #141A24 !important;
+  border: 1px solid rgba(248, 250, 252, 0.35) !important;
+  color: #FFFFFF !important;
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  padding: 1px 5px !important;
+  border-radius: 5px !important;
+  box-shadow: none !important;
+}
+#sh-charts .sh-bar-col {
+  flex: 1 0 38px !important;
+  max-width: 54px !important;
+}
+#sh-charts .sh-bar-rect {
+  width: 82% !important;
+  border-radius: 6px 6px 2px 2px !important;
+}
+#sh-charts .sh-bar-rect::after {
+  display: none !important;
+}
+#sh-charts .sh-bar-val {
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 4px !important;
+  color: #F8FAFC !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75) !important;
+}
+
+/* Faixa de splits (L5 / L10 / L15 / L20) logo abaixo do gráfico */
+#sh-charts .sh-splits-grid {
+  gap: 6px !important;
+  margin-top: 10px !important;
+}
+#sh-charts .sh-split-card {
+  background: #0D1118 !important;
+  border: 1px solid rgba(148, 163, 184, 0.12) !important;
+  border-radius: 12px !important;
+  padding: 8px 4px !important;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+#sh-charts .sh-split-card.active {
+  background: rgba(34, 197, 94, 0.08) !important;
+  border-color: rgba(74, 222, 128, 0.45) !important;
+}
+#sh-charts .sh-split-lbl {
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  color: #94A3B8 !important;
+}
+#sh-charts .sh-split-pct {
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums;
+}
+#sh-charts .sh-split-sub {
+  font-size: 10.5px !important;
+  color: #64748B !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Filtros compactos em linha horizontal rolável */
+#sh-charts .sh-filters-row {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  gap: 6px !important;
+  margin: 4px 0 10px !important;
+  padding: 2px 0 !important;
+}
+#sh-charts .sh-filters-row::-webkit-scrollbar {
+  display: none;
+}
+#sh-charts .sh-filters-row .sh-select,
+#sh-charts .sh-filters-row #shToggleMinBtn {
+  flex: 0 0 auto !important;
+  background: #0E131B !important;
+  border: 1px solid rgba(148, 163, 184, 0.16) !important;
+  border-radius: 999px !important;
+  padding: 6px 12px !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  color: #CBD5E1 !important;
+  height: 32px !important;
+}
+#sh-charts .sh-filters-row #shToggleMinBtn.active {
+  background: rgba(59, 130, 246, 0.14) !important;
+  border-color: rgba(96, 165, 250, 0.42) !important;
+  color: #93C5FD !important;
+}
