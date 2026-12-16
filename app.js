@@ -99,7 +99,8 @@
     calendar:`<svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
     trash:   `<svg class="ico ico-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>`,
     camera:  `<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`,
-    dot:     `<span style="width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block;"></span>`
+    dot:     `<span style="width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block;"></span>`,
+    ball:    `<svg class="ss-ball-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.6" fill="#FB923C"/><g fill="none" stroke="#7C2D12" stroke-width="1.35" stroke-linecap="round" opacity=".9"><circle cx="12" cy="12" r="9.6"/><path d="M2.6 12h18.8"/><path d="M5.3 5.2c3.15 3.7 3.15 9.9 0 13.6"/><path d="M18.7 5.2c-3.15 3.7-3.15 9.9 0 13.6"/></g></svg>`
   };
 
   function getPlayerHeadshotUrl(id, existingUrl) {
@@ -5716,6 +5717,56 @@
     return `${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")} • ${wd}`;
   }
 
+  function __ssSeasonShort() {
+    let key = "2026-27";
+    try { key = getCurrentBrtMonthDates()?.monthKey || key; } catch (_) {}
+    return String(key).split("-").map(p => p.slice(-2)).join("/");
+  }
+
+  // Cabeçalho da rodada (v96): tile de data + dia da semana + pill Hoje/Amanhã
+  // + chips de jogos/LIVE/fixados. `liveBtnHtml` é o botão LIVE opcional à direita.
+  function __ssDayHeaderHtml({ iso, isToday = false, isTomorrow = false, count = 0, liveCount = 0, pinnedCount = 0, liveBtnHtml = "" }) {
+    const parts = String(iso || "").split("-").map(Number);
+    const y = parts[0] || 2026, m = parts[1] || 1, d = parts[2] || 1;
+    const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+    const dayNum = String(d).padStart(2, "0");
+    const monAbbr = dt.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", month: "short" })
+      .replace(".", "").trim().toUpperCase();
+    const wdRaw = dt.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long" });
+    const wdLong = wdRaw ? wdRaw.charAt(0).toUpperCase() + wdRaw.slice(1) : "";
+    const safeCount = Math.max(0, Number(count) || 0);
+    const safeLive = Math.max(0, Number(liveCount) || 0);
+    const safePinned = Math.max(0, Number(pinnedCount) || 0);
+    const countLabel = `${safeCount} ${safeCount === 1 ? "jogo" : "jogos"}`;
+    const pinsLabel = `${safePinned} ${safePinned === 1 ? "fixado" : "fixados"}`;
+    const pill = isToday
+      ? `<span class="sf-day-pill is-today">Hoje</span>`
+      : (isTomorrow ? `<span class="sf-day-pill is-tomorrow">Amanhã</span>` : "");
+    return `
+      <div class="sf-league-hdr">
+        <div class="sf-league-left">
+          <div class="sf-day-tile ${isToday ? "is-today" : ""}" aria-hidden="true">
+            <span class="sf-day-num">${dayNum}</span>
+            <span class="sf-day-mon">${__escHtml(monAbbr)}</span>
+          </div>
+          <div class="sf-day-info">
+            <div class="sf-day-title-row">
+              <span class="sf-league-title">${__escHtml(wdLong)}</span>
+              ${pill}
+            </div>
+            <div class="sf-day-sub-row">
+              <span class="sf-day-games-chip">${ICO.ball}<span class="gm-day-count">${countLabel}</span></span>
+              <span class="sf-day-live-chip gm-day-live-chip"${safeLive > 0 ? "" : " hidden"}><span class="gm-cal-live-dot"></span><span class="gm-day-live-text">${safeLive} LIVE</span></span>
+              <span class="sf-day-pins gm-day-pins"${safePinned > 0 ? "" : " hidden"}>${pinsLabel}</span>
+              <span class="sf-day-season">NBA • ${__escHtml(__ssSeasonShort())}</span>
+            </div>
+          </div>
+        </div>
+        ${liveBtnHtml || ""}
+      </div>
+    `;
+  }
+
   function updateDateFilterLabels() {
     const d0 = getBrtDateInfo(0);
     const d1 = getBrtDateInfo(1);
@@ -6425,16 +6476,25 @@
         if (curRows[i].dataset.openMatch !== nextRows[i].dataset.openMatch) return false;
       }
 
-      // Atualiza contadores de cabeçalho sem destruir a lista
-      const curSubs = listEl.querySelectorAll(".sf-league-sub");
-      const nextSubs = nextFrag.querySelectorAll(".sf-league-sub");
-      if (curSubs.length === nextSubs.length) {
-        for (let i = 0; i < curSubs.length; i++) {
-          if (curSubs[i].textContent !== nextSubs[i].textContent) {
-            curSubs[i].textContent = nextSubs[i].textContent;
+      // Atualiza contadores do cabeçalho do dia sem destruir a lista
+      const patchDayCounters = (selector, mode = "text") => {
+        const curEls = listEl.querySelectorAll(selector);
+        const nextEls = nextFrag.querySelectorAll(selector);
+        if (curEls.length !== nextEls.length) return;
+        for (let i = 0; i < curEls.length; i++) {
+          const curEl = curEls[i];
+          const nextEl = nextEls[i];
+          if (curEl.hidden !== nextEl.hidden) curEl.hidden = nextEl.hidden;
+          if (mode === "html") {
+            if (curEl.innerHTML !== nextEl.innerHTML) curEl.innerHTML = nextEl.innerHTML;
+          } else if (curEl.textContent !== nextEl.textContent) {
+            curEl.textContent = nextEl.textContent;
           }
         }
-      }
+      };
+      patchDayCounters(".gm-day-count");
+      patchDayCounters(".gm-day-live-chip", "html");
+      patchDayCounters(".gm-day-pins");
       const curLivePill = listEl.querySelector(".gm-live-pill");
       const nextLivePill = nextFrag.querySelector(".gm-live-pill");
       if (curLivePill && nextLivePill && curLivePill.innerHTML !== nextLivePill.innerHTML) {
@@ -6608,13 +6668,7 @@
         : selectedDayGames;
 
       let htmlOut = calStripHtml;
-      const tagSuffix = isToday ? " • Hoje" : (isTomorrow ? " • Amanhã" : "");
       const pinnedCountToday = selectedDayGames.filter(__isGamePinned).length;
-      const summaryParts = [];
-      if (liveCountToday > 0) summaryParts.push(`${liveCountToday} LIVE`);
-      if (pinnedCountToday > 0) summaryParts.push(`${pinnedCountToday} ${pinnedCountToday === 1 ? "fixado" : "fixados"}`);
-      summaryParts.push(`${selectedDayGames.length} ${selectedDayGames.length === 1 ? "jogo" : "jogos"}`);
-      const subSummary = summaryParts.join(" • ");
       const liveFilterBtnHtml = liveCountToday > 0
         ? `<button type="button" class="sf-live-filter-btn ${window.__gmOnlyLiveFilter ? 'active' : ''}" id="btnGmLiveOnlyToggle"><span class="gm-cal-live-dot" style="${window.__gmOnlyLiveFilter ? 'background:#fff;box-shadow:none;' : ''}"></span><span>${window.__gmOnlyLiveFilter ? 'Ver todos' : 'LIVE'}</span></button>`
         : "";
@@ -6622,16 +6676,15 @@
       if (visibleDayGames.length > 0) {
         htmlOut += `
           <div class="sf-date-card">
-            <div class="sf-league-hdr">
-              <div class="sf-league-left">
-                <span class="sf-nba-pill">NBA</span>
-                <div>
-                  <div class="sf-league-title">${formatDayWeekdayBrt(effectiveDayIso)}${tagSuffix}</div>
-                  <div class="sf-league-sub">${subSummary}</div>
-                </div>
-              </div>
-              ${liveFilterBtnHtml}
-            </div>
+            ${__ssDayHeaderHtml({
+              iso: effectiveDayIso,
+              isToday,
+              isTomorrow,
+              count: selectedDayGames.length,
+              liveCount: liveCountToday,
+              pinnedCount: pinnedCountToday,
+              liveBtnHtml: liveFilterBtnHtml
+            })}
             ${visibleDayGames.map(renderGameCardHtml).join("")}
           </div>
         `;
@@ -6641,15 +6694,12 @@
       } else {
         htmlOut += `
           <div class="sf-date-card">
-            <div class="sf-league-hdr">
-              <div class="sf-league-left">
-                <span class="sf-nba-pill">NBA</span>
-                <div>
-                  <div class="sf-league-title">${formatDayWeekdayBrt(effectiveDayIso)}${tagSuffix}</div>
-                  <div class="sf-league-sub">0 jogos</div>
-                </div>
-              </div>
-            </div>
+            ${__ssDayHeaderHtml({
+              iso: effectiveDayIso,
+              isToday,
+              isTomorrow,
+              count: 0
+            })}
             <div class="empty-state" style="padding:18px 12px;">Nenhum jogo da NBA agendado para esta data.</div>
           </div>
         `;
@@ -6704,15 +6754,13 @@
       if (gameDateFilter === "all" || gameDateFilter === "today") {
         htmlOut += `
           <div class="sf-date-card">
-            <div class="sf-league-hdr">
-              <div class="sf-league-left">
-                <span class="sf-nba-pill">NBA</span>
-                <div>
-                  <div class="sf-league-title">NBA • Hoje (${d0.ddmm})</div>
-                  <div class="sf-league-sub">EUA • ${todayGames.length} jogo(s)</div>
-                </div>
-              </div>
-            </div>
+            ${__ssDayHeaderHtml({
+              iso: d0.iso,
+              isToday: true,
+              count: todayGames.length,
+              liveCount: todayGames.filter(g => g.gameState === "in").length,
+              pinnedCount: todayGames.filter(__isGamePinned).length
+            })}
             ${todayGames.length ? todayGames.map(renderGameCardHtml).join("") : `<div class="empty-state" style="padding:18px;">Nenhum jogo listado para hoje (${d0.ddmm}).</div>`}
           </div>
         `;
@@ -6720,15 +6768,12 @@
       if (gameDateFilter === "all" || gameDateFilter === "tomorrow") {
         htmlOut += `
           <div class="sf-date-card">
-            <div class="sf-league-hdr">
-              <div class="sf-league-left">
-                <span class="sf-nba-pill">NBA</span>
-                <div>
-                  <div class="sf-league-title">NBA • Amanhã (${d1.ddmm})</div>
-                  <div class="sf-league-sub">EUA • ${tomorrowGames.length} jogo(s)</div>
-                </div>
-              </div>
-            </div>
+            ${__ssDayHeaderHtml({
+              iso: d1.iso,
+              isTomorrow: true,
+              count: tomorrowGames.length,
+              pinnedCount: tomorrowGames.filter(__isGamePinned).length
+            })}
             ${tomorrowGames.length ? tomorrowGames.map(renderGameCardHtml).join("") : `<div class="empty-state" style="padding:18px;">Sem jogos agendados pela NBA para amanhã (${d1.ddmm}).</div>`}
           </div>
         `;
