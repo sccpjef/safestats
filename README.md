@@ -9,12 +9,13 @@ O front-end é 100% estático (`index.html`, `styles.css`, `app.js`) e os dados 
 | Arquivo | Função |
 | --- | --- |
 | `index.html` | Shell da aplicação, splash, meta tags/PWA e registro do service worker |
-| `styles.css` | Tema dark, layout mobile e componentes (fonte) |
+| `styles.css` | Tema dark, tokens de design, componentes e layout mobile/desktop (fonte) |
 | `styles.min.css` | Versão minificada publicada (gerada por `tools/minify.ps1`) |
 | `app.js` | Lógica da aplicação (dados, UI, notícias, bilhetes, modais) — fonte |
 | `app.min.js` | Versão minificada publicada (gerada por `tools/minify.ps1`) |
 | `sw.js` | Service worker (offline + cache) |
 | `manifest.json` | Manifesto PWA (ícones, cores, idioma) |
+| `fonts/inter-latin-var.woff2` | Fonte Inter variável local (licença OFL em `fonts/OFL.txt`), pré-carregada e cacheada pelo service worker |
 | `_headers` | Headers de segurança/cache para Cloudflare |
 | `wrangler.jsonc` | Configuração de deploy de assets na Cloudflare |
 | `.assetsignore` | Arquivos que não devem ser publicados como assets |
@@ -28,6 +29,8 @@ O front-end é 100% estático (`index.html`, `styles.css`, `app.js`) e os dados 
 | `tools/minify.ps1` | Gera `app.min.js` e `styles.min.css` (esbuild) |
 
 > `schedule.json`, `trends.json`, `news.json` e `tracking.json` são gerados pelo pipeline e versionados no repositório.
+
+**Design (v94):** os tokens semânticos ficam no `:root` de `styles.css` (`--ss-bg`, `--ss-surface*`, `--ss-text*`, `--ss-green`, raios e espaçamentos). Em telas com pelo menos 1180px a barra inferior de abas vira um trilho lateral fixo e o conteúdo permanece centralizado com largura máxima de 960px. A fonte Inter é servida localmente (sem CDN) e incluída no cache offline do `sw.js`.
 
 ## Rodar localmente
 

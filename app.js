@@ -638,22 +638,26 @@
   function __renderLastSyncChip() {
     const chip = $("lastSyncChip");
     const txt = $("lastSyncChipText");
+    const longTxt = $("lastSyncChipLong");
     if (!chip || !txt) return;
     if (!__lastDataSyncMs) {
       chip.classList.add("is-unknown");
       txt.textContent = "—";
+      if (longTxt) longTxt.textContent = "Atualizado —";
       chip.title = "Ainda não foi possível ler a data de atualização dos dados";
-      chip.setAttribute("aria-label", "Última atualização dos dados desconhecida");
+      chip.setAttribute("aria-label", "Atualizado — data desconhecida");
       return;
     }
     const ageMs = Math.max(0, Date.now() - __lastDataSyncMs);
     const label = __nwTimeAgoPt(__lastDataSyncMs) || "";
     chip.classList.remove("is-unknown");
     chip.classList.toggle("is-stale", ageMs > 3 * 3600 * 1000);
-    txt.textContent = label;
+    const shortLabel = label === "agora" ? "agora" : (label ? `há ${label}` : "—");
+    txt.textContent = shortLabel;
+    if (longTxt) longTxt.textContent = label === "agora" ? "Atualizado agora" : `Atualizado há ${label}`;
     const abs = __formatShortBrtTs(new Date(__lastDataSyncMs).toISOString());
     chip.title = abs ? `Dados atualizados em ${abs} (horário de Brasília). Toque para sincronizar.` : "Toque para sincronizar";
-    chip.setAttribute("aria-label", label === "agora" ? "Dados atualizados agora mesmo" : `Dados atualizados há ${label}`);
+    chip.setAttribute("aria-label", label === "agora" ? "Atualizado agora" : `Atualizado há ${label}`);
   }
 
   function __markDataSync(rawTs) {
@@ -7413,14 +7417,14 @@
     if ($("trSlateInfo")) {
       if (trendTodayOnly) {
         if (todayCount > 0) {
-          $("trSlateInfo").textContent = `${todayCount} jogo(s) hoje • ${slateSet.size} times`;
+          $("trSlateInfo").textContent = `${todayCount} ${todayCount === 1 ? "jogo hoje" : "jogos hoje"} • ${slateSet.size} times`;
         } else if (tomorrowCount > 0) {
-          $("trSlateInfo").textContent = `0 hoje • ${tomorrowCount} jogo(s) amanhã (${slateSet.size} times)`;
+          $("trSlateInfo").textContent = `0 hoje • ${tomorrowCount} ${tomorrowCount === 1 ? "jogo amanhã" : "jogos amanhã"} (${slateSet.size} times)`;
         } else {
           $("trSlateInfo").textContent = `${slateSet.size} times na grade`;
         }
       } else {
-        $("trSlateInfo").textContent = `Todos os atletas carregados (${trendsPool.length})`;
+        $("trSlateInfo").textContent = `Todos os jogos • ${trendsPool.length} atletas`;
       }
     }
 
@@ -7658,8 +7662,8 @@
           <span style="font-size:11px; font-weight:700; color:var(--muted);">Últimos ${total} jogos</span>
           <div class="trend-metric-group">
             <div class="trend-metric"><strong>${c.avg.toFixed(1)}</strong><span>Média</span></div>
-            <div class="trend-metric"><strong style="color:var(--green);">${c.minVal}</strong><span>Mínimo</span></div>
-            <div class="trend-metric"><strong style="color:#93C5FD;">${c.avgMin.toFixed(0)}'</strong><span>Min</span></div>
+            <div class="trend-metric"><strong style="color:var(--green);">${c.minVal}</strong><span>Mín. pts</span></div>
+            <div class="trend-metric"><strong style="color:#93C5FD;">${c.avgMin.toFixed(0)}'</strong><span>Min. jog.</span></div>
             <div class="trend-metric"><strong>${l5Text}</strong><span>L5</span></div>
           </div>
         </div>
@@ -7836,12 +7840,23 @@
     }
 
     if (!cards.length) {
-      const emptyMsg = trendsSyncInFlight
-        ? "Buscando elencos, desfalques e estatísticas da rodada..."
-        : (trendWithOutOnly
-            ? "Nenhum atleta em tendência com desfalque confirmado (OUT) no time para esses filtros. Tente reduzir a taxa mínima ou desativar 'Com Desfalque'."
-            : "Nenhuma tendência encontrada com esses filtros. Tente reduzir a taxa mínima, trocar o mercado ou desativar 'Jogos de Hoje'.");
-      container.innerHTML = trendsSyncInFlight ? __ssSkeleton("trends", emptyMsg) : `<div class="card empty-state">${emptyMsg}</div>`;
+      if (trendsSyncInFlight) {
+        container.innerHTML = __ssSkeleton("trends", "Buscando elencos, desfalques e estatísticas da rodada...");
+        return;
+      }
+      const withOut = !!trendWithOutOnly;
+      const emptyTitle = withOut ? "Nenhum atleta com desfalque confirmado" : "Nenhuma tendência com esses filtros";
+      const emptySub = withOut
+        ? "Tente reduzir a taxa mínima ou desativar \"Com Desfalque\" para ampliar os resultados."
+        : "Tente reduzir a taxa mínima, trocar o mercado ou desativar \"Jogos de Hoje\".";
+      container.innerHTML = `<div class="card empty-state tr-empty-state">
+        <div class="tr-empty-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div>
+        <div class="tr-empty-title">${emptyTitle}</div>
+        <div class="tr-empty-sub">${emptySub}</div>
+        <button type="button" class="tr-empty-btn" id="trEmptyClearBtn">Limpar filtros</button>
+      </div>`;
+      const clearBtn = $("trEmptyClearBtn");
+      if (clearBtn) clearBtn.onclick = () => { $("btnClearTrendsFilters")?.click(); };
       return;
     }
 
