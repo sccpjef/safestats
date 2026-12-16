@@ -614,7 +614,9 @@
       icoSvg = `<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>`;
     }
 
-    t.innerHTML = `<span class="ss-toast-ico" aria-hidden="true">${icoSvg}</span><span class="ss-toast-txt">${__escHtml(cleanTxt)}</span>`;
+    t.innerHTML = `<span class="ss-toast-ico" aria-hidden="true">${icoSvg}</span><span class="ss-toast-txt">${__escHtml(cleanTxt)}</span><span class="ss-toast-progress" aria-hidden="true"></span>`;
+    t.classList.remove("show");
+    void t.offsetWidth;
     t.classList.add("show");
     clearTimeout(t._timer);
     t._timer = setTimeout(() => t.classList.remove("show"), 2300);
@@ -1055,6 +1057,7 @@
         if (wasActive && typeof __setGamesSubtab === "function") {
           __setGamesSubtab("games");
         }
+        if (!wasActive) window.__ssForceGamesStagger = true;
         gameDateFilter = "month";
         selectedMonthDayIso = getBrtDateInfo(0).iso;
         renderGames();
@@ -1886,6 +1889,11 @@
           b.onclick = () => { __nwInjStatusFilter = b.dataset.nwst || "all"; __renderNewsFeed(); __nwAutoTranslatePendingContent(); };
         });
       }
+      const __nwInjSig = `inj|${__nwInjScope}|${__nwInjStatusFilter}|${injItems.length}`;
+      if (__nwInjSig !== window.__ssLastNewsStaggerSig) {
+        window.__ssLastNewsStaggerSig = __nwInjSig;
+        if (typeof __ssApplyStagger === "function") __ssApplyStagger(box, ".nw-inj-card", 240);
+      }
       box.querySelectorAll("button[data-nw-inj-idx]").forEach(btn => {
         btn.onclick = () => {
           const it = injItems[Number(btn.dataset.nwInjIdx)];
@@ -2009,6 +2017,13 @@
       }
 
       box.innerHTML = outHtml;
+      const __nwFeedSig = `feed|${__nwActiveCat}|${combinedFeed.length}`;
+      if (__nwFeedSig !== window.__ssLastNewsStaggerSig) {
+        window.__ssLastNewsStaggerSig = __nwFeedSig;
+        if (typeof __ssApplyStagger === "function") {
+          __ssApplyStagger(box, ".nw-hero-card, .nw-item-card, .nw-x-card, .nw-inj-card", 240);
+        }
+      }
 
       box.querySelectorAll("button[data-nw-art]").forEach(btn => {
         btn.onclick = () => {
@@ -2248,7 +2263,10 @@
       __ssAnimatePanelEnter(key === "news" ? $("gmSubNews") : $("gmSubGames"), key === "news" ? "right" : "left");
     }
     if (key === "news") {
+      if (changed) window.__ssLastNewsStaggerSig = "";
       __loadNewsFeed(false);
+    } else if (changed && typeof __ssApplyStagger === "function") {
+      __ssApplyStagger($("gamesList"), ".sf-match-row", 240);
     }
   }
 
@@ -3669,6 +3687,9 @@
         </div>`;
       return `<div class="ss-skel-box">${row}${row}${row}${capHtml}</div>`;
     }
+    const ballLoader = (kind === "trends" || kind === "games")
+      ? `<div class="ss-skel-ball-loader" aria-hidden="true"><span class="ss-skel-ball-wrap">${ICO.ball}</span><span class="ss-skel-ball-shadow"></span></div>`
+      : "";
     if (kind === "trends" || kind === "analyze") {
       const card = `
         <div class="ss-skel-card">
@@ -3686,7 +3707,7 @@
             <div class="ss-skel-el ss-skel-pill" style="height:44px;"></div>
           </div>
         </div>`;
-      return `<div class="ss-skel-box">${card}${card}${capHtml}</div>`;
+      return `<div class="ss-skel-box">${ballLoader}${capHtml}${card}${card}</div>`;
     }
     // default "games" / "list"
     const gRow = `
@@ -3700,7 +3721,7 @@
           <div class="ss-skel-el" style="width:52px; height:22px;"></div>
         </div>
       </div>`;
-    return `<div class="ss-skel-box">${gRow}${gRow}${gRow}${capHtml}</div>`;
+    return `<div class="ss-skel-box">${ballLoader}${ballLoader ? capHtml : ""}${gRow}${gRow}${gRow}${ballLoader ? "" : capHtml}</div>`;
   }
 
   function __bindBottomSheetSwipe(backdropId, sheetId, handleId, onCloseFn, extraDragSelector = "") {
@@ -4662,7 +4683,7 @@
     } else {
       const readyVals = activeSeries.rows.filter(r => r.isReady).map(r => r.val);
       const maxV = Math.max(...readyVals, 1);
-      const barsHtml = activeSeries.rows.map(it => {
+      const barsHtml = activeSeries.rows.map((it, bIdx) => {
         const hPct = it.isReady ? Math.max(7, Math.round((it.val / maxV) * 100)) : 24;
         const valTxt = it.isReady ? String(it.val) : "·";
         const opVal = it.isReady ? "1" : "0.35";
@@ -4672,7 +4693,7 @@
           : '<span class="sh-opp-pro-abbr">' + it.oppAbbr + '</span>';
         return '<div class="sh-opp-pro-col">'
           + '<div class="sh-opp-pro-val">' + valTxt + '</div>'
-          + '<div class="sh-opp-pro-bar" style="height:' + hPct + '%; opacity:' + opVal + ';"></div>'
+          + '<div class="sh-opp-pro-bar is-mini-grow" style="height:' + hPct + '%; opacity:' + opVal + '; --bar-final-op:' + opVal + '; --mini-delay:' + Math.min(bIdx * 20, 200) + 'ms;"></div>'
           + '<div class="sh-opp-pro-foot">' + footHtml + '</div>'
           + '</div>';
       }).join("");
@@ -4784,7 +4805,7 @@
       ).join("");
       minSvgHtml = `
         <svg class="sh-min-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
-          <polyline fill="none" stroke="rgba(96, 165, 250, 0.55)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${polyPts}" vector-effect="non-scaling-stroke" />
+          <polyline pathLength="100" fill="none" stroke="rgba(96, 165, 250, 0.55)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${polyPts}" vector-effect="non-scaling-stroke" />
           ${circles}
         </svg>
       `;
@@ -4794,6 +4815,9 @@
     const animSig = `${currentPlayer?.id || currentPlayer?.name || ""}|${currentStat}|${chartWindow}|${venueFilter}|${oppFilter}|${games.length}`;
     const shouldGrowBars = animSig !== __lastChartAnimSignature;
     __lastChartAnimSignature = animSig;
+    if (shouldGrowBars && minSvgHtml) {
+      minSvgHtml = minSvgHtml.replace("<polyline ", '<polyline class="is-line-draw" ');
+    }
 
     const isPotMode = currentStat === "pot_ast" || currentStat === "reb_chances";
     const baseEvalStat = currentStat === "pot_ast" ? "ast" : (currentStat === "reb_chances" ? "reb" : currentStat);
@@ -5171,13 +5195,24 @@
     const avgMin = games.length ? games.reduce((s, g) => s + (g.min || 0), 0) / games.length : 0;
 
     const avgDisplayVal = isDD ? `${pct}%` : avgStat.toFixed(1);
-    $("shGraphAvg").textContent = avgDisplayVal;
-    $("shHitRate").textContent = `${pct}% (${hits}/${games.length})`;
+    const __kpiSig = `${currentPlayer?.id || currentPlayer?.name || ""}|${currentStat}|${chartWindow}|${venueFilter}|${oppFilter}|${games.length}`;
+    const __animKpi = __kpiSig !== window.__ssLastKpiAnimSig && typeof __ssCountUp === "function";
+    window.__ssLastKpiAnimSig = __kpiSig;
     $("shHitRate").style.color = pct >= 80 ? "var(--green)" : pct >= 55 ? "var(--amber)" : "var(--red)";
-    $("shAvgMin").textContent = `${avgMin.toFixed(1)}'`;
-    if ($("shProHitPct")) $("shProHitPct").textContent = `${pct}%`;
     if ($("shProHitFrac")) $("shProHitFrac").textContent = `${hits}/${games.length}`;
-    if ($("shProAvgVal")) $("shProAvgVal").textContent = avgDisplayVal;
+    if (__animKpi) {
+      __ssCountUp($("shGraphAvg"), 0, isDD ? pct : avgStat, v => isDD ? `${Math.round(v)}%` : v.toFixed(1), 260);
+      __ssCountUp($("shHitRate"), 0, pct, v => `${Math.round(v)}% (${hits}/${games.length})`, 260);
+      __ssCountUp($("shAvgMin"), 0, avgMin, v => `${v.toFixed(1)}'`, 260);
+      if ($("shProHitPct")) __ssCountUp($("shProHitPct"), 0, pct, v => `${Math.round(v)}%`, 260);
+      if ($("shProAvgVal")) __ssCountUp($("shProAvgVal"), 0, isDD ? pct : avgStat, v => isDD ? `${Math.round(v)}%` : v.toFixed(1), 260);
+    } else {
+      $("shGraphAvg").textContent = avgDisplayVal;
+      $("shHitRate").textContent = `${pct}% (${hits}/${games.length})`;
+      $("shAvgMin").textContent = `${avgMin.toFixed(1)}'`;
+      if ($("shProHitPct")) $("shProHitPct").textContent = `${pct}%`;
+      if ($("shProAvgVal")) $("shProAvgVal").textContent = avgDisplayVal;
+    }
     if ($("shProHitTri")) $("shProHitTri").style.color = pct >= 80 ? "#2BB673" : pct >= 55 ? "#F59E0B" : "#EF4444";
     if ($("shProOuBadge")) {
       $("shProOuBadge").textContent = chartDir === "under" ? "U" : "O";
@@ -5492,7 +5527,10 @@
     currentPlayer = nextPlayerObj;
 
     if ($("playerEmptyLogoBox")) $("playerEmptyLogoBox").style.display = "none";
-    if ($("playerDetailsView")) $("playerDetailsView").style.display = "block";
+    if ($("playerDetailsView")) {
+      $("playerDetailsView").style.display = "block";
+      if (typeof __ssPlayDetailExpand === "function") __ssPlayDetailExpand($("playerDetailsView"));
+    }
     if (typeof __syncPlayerTabUiState === "function") __syncPlayerTabUiState();
     renderPlayer();
     suggestSafeLine();
@@ -6049,50 +6087,54 @@
   // ===== LIVE SINGLE-BASKET ANIMATION (+1 / +2 / +3 PER PLAY) =====
   const prevScoresByEvent = {};
   const lastPlayIdByEvent = {};
-  const activeScoreFlashes = {}; // key -> { side: 'away'|'home', basketPts: 1|2|3, flashSeq, expiresAt }
+  const activeScoreFlashes = {}; // key -> { away?: { basketPts, flashSeq, expiresAt }, home?: { ... } }
   const prevModalScoresByEvent = {};
   const lastModalPlayIdByEvent = {};
   const activeModalScoreFlashes = {}; // dedicated modal flash state so list sync never steals/expires it
   let globalScoreFlashSeq = 0;
 
-  function triggerModalBasketFlash(eventKey, side, rawPts, playId = "") {
-    if (!eventKey || !side) return;
+  function __setSideFlash(store, dedupeStore, eventKey, side, rawPts, playId = "") {
+    if (!eventKey || (side !== "away" && side !== "home")) return;
     const basketPts = Math.min(3, Math.max(1, Math.round(Number(rawPts) || 0)));
     if (!basketPts) return;
-    if (playId && lastModalPlayIdByEvent[eventKey] === playId) return;
-    if (playId) lastModalPlayIdByEvent[eventKey] = playId;
+    const pidKey = `${eventKey}:${side}`;
+    if (playId && dedupeStore[pidKey] === playId) return;
+    if (playId) dedupeStore[pidKey] = playId;
     globalScoreFlashSeq += 1;
-    activeModalScoreFlashes[eventKey] = {
-      side,
+    if (!store[eventKey]) store[eventKey] = {};
+    store[eventKey][side] = {
       basketPts,
       flashSeq: globalScoreFlashSeq,
       expiresAt: Date.now() + 2500
     };
+  }
+
+  function __readSideFlashes(store, eventKey) {
+    const entry = store[eventKey];
+    if (!entry) return null;
+    const now = Date.now();
+    const out = {};
+    if (entry.away && now <= entry.away.expiresAt) out.away = entry.away;
+    else delete entry.away;
+    if (entry.home && now <= entry.home.expiresAt) out.home = entry.home;
+    else delete entry.home;
+    if (!out.away && !out.home) {
+      delete store[eventKey];
+      return null;
+    }
+    return out;
+  }
+
+  function triggerModalBasketFlash(eventKey, side, rawPts, playId = "") {
+    __setSideFlash(activeModalScoreFlashes, lastModalPlayIdByEvent, eventKey, side, rawPts, playId);
   }
 
   function getActiveModalScoreFlash(eventKey) {
-    const item = activeModalScoreFlashes[eventKey];
-    if (!item) return null;
-    if (Date.now() > item.expiresAt) {
-      delete activeModalScoreFlashes[eventKey];
-      return null;
-    }
-    return item;
+    return __readSideFlashes(activeModalScoreFlashes, eventKey);
   }
 
   function triggerSingleBasketFlash(eventKey, side, rawPts, playId = "") {
-    if (!eventKey || !side) return;
-    const basketPts = Math.min(3, Math.max(1, Math.round(Number(rawPts) || 0)));
-    if (!basketPts) return;
-    if (playId && lastPlayIdByEvent[eventKey] === playId) return;
-    if (playId) lastPlayIdByEvent[eventKey] = playId;
-    globalScoreFlashSeq += 1;
-    activeScoreFlashes[eventKey] = {
-      side,
-      basketPts,
-      flashSeq: globalScoreFlashSeq,
-      expiresAt: Date.now() + 2500
-    };
+    __setSideFlash(activeScoreFlashes, lastPlayIdByEvent, eventKey, side, rawPts, playId);
   }
 
   function recordScoreDelta(eventKey, awayPtsNum, homePtsNum) {
@@ -6101,35 +6143,19 @@
     if (prev) {
       const dAway = awayPtsNum - prev.away;
       const dHome = homePtsNum - prev.home;
-      if (dAway === 0 && dHome === 0) {
-        return;
+      if (dAway === 0 && dHome === 0) return;
+      if (dAway > 0) {
+        triggerSingleBasketFlash(eventKey, "away", dAway <= 3 ? dAway : 2, `sc-${awayPtsNum}-${homePtsNum}-a`);
       }
-      // Clear any previous team's flash immediately so it never lingers on the wrong side
-      delete activeScoreFlashes[eventKey];
-      if (dAway > 0 && dHome === 0) {
-        triggerSingleBasketFlash(eventKey, "away", dAway <= 3 ? dAway : 2, `sc-${awayPtsNum}-${homePtsNum}`);
-      } else if (dHome > 0 && dAway === 0) {
-        triggerSingleBasketFlash(eventKey, "home", dHome <= 3 ? dHome : 2, `sc-${awayPtsNum}-${homePtsNum}`);
-      } else if (dAway > 0 && dHome > 0) {
-        // Both teams scored between polls: highlight whichever had the higher last increment
-        if (dHome >= dAway) {
-          triggerSingleBasketFlash(eventKey, "home", dHome <= 3 ? dHome : 2, `sc-${awayPtsNum}-${homePtsNum}`);
-        } else {
-          triggerSingleBasketFlash(eventKey, "away", dAway <= 3 ? dAway : 2, `sc-${awayPtsNum}-${homePtsNum}`);
-        }
+      if (dHome > 0) {
+        triggerSingleBasketFlash(eventKey, "home", dHome <= 3 ? dHome : 2, `sc-${awayPtsNum}-${homePtsNum}-h`);
       }
     }
     prevScoresByEvent[eventKey] = { away: awayPtsNum, home: homePtsNum };
   }
 
   function getActiveScoreFlash(eventKey) {
-    const item = activeScoreFlashes[eventKey];
-    if (!item) return null;
-    if (Date.now() > item.expiresAt) {
-      delete activeScoreFlashes[eventKey];
-      return null;
-    }
-    return item;
+    return __readSideFlashes(activeScoreFlashes, eventKey);
   }
 
   function renderAnimatedScoreSideHtml(ptsStr, basketPts, flashSeq = 0, side = "away") {
@@ -6408,10 +6434,10 @@
       }
       const key = String(g.eventId || g.id || `${g.awayAbbr}-${g.homeAbbr}`);
       const fl = isLive ? getActiveScoreFlash(key) : null;
-      const awayBasket = fl?.side === "away" ? fl.basketPts : 0;
-      const homeBasket = fl?.side === "home" ? fl.basketPts : 0;
-      awayScoreHtml = isLive ? renderAnimatedScoreSideHtml(aStr, awayBasket, fl?.flashSeq || 0, "home") : aStr;
-      homeScoreHtml = isLive ? renderAnimatedScoreSideHtml(hStr, homeBasket, fl?.flashSeq || 0, "home") : hStr;
+      const awayBasket = fl?.away?.basketPts || 0;
+      const homeBasket = fl?.home?.basketPts || 0;
+      awayScoreHtml = isLive ? renderAnimatedScoreSideHtml(aStr, awayBasket, fl?.away?.flashSeq || 0, "home") : aStr;
+      homeScoreHtml = isLive ? renderAnimatedScoreSideHtml(hStr, homeBasket, fl?.home?.flashSeq || 0, "home") : hStr;
     }
 
     const toEntry = (isLive && g.eventId) ? __liveTimeoutStateCache.get(String(g.eventId))?.state : null;
@@ -6505,7 +6531,9 @@
       for (let i = 0; i < curRows.length; i++) {
         const cr = curRows[i];
         const nr = nextRows[i];
-        if (cr.className !== nr.className) cr.className = nr.className;
+        const keepStagger = cr.classList.contains("ss-stagger-item");
+        const nextCls = keepStagger ? `${nr.className} ss-stagger-item` : nr.className;
+        if (cr.className !== nextCls) cr.className = nextCls;
 
         const cTime = cr.querySelector(".sf-time-col");
         const nTime = nr.querySelector(".sf-time-col");
@@ -6705,15 +6733,36 @@
         `;
       }
 
+      const __prevLiveMap = window.__ssPrevLiveByDay || (window.__ssPrevLiveByDay = new Map());
+      const __prevLiveDay = __prevLiveMap.has(effectiveDayIso) ? __prevLiveMap.get(effectiveDayIso) : liveCountToday;
+      __prevLiveMap.set(effectiveDayIso, liveCountToday);
+      const __newLiveEntered = liveCountToday > __prevLiveDay;
+      const __forceStagger = Boolean(window.__ssForceGamesStagger);
+      window.__ssForceGamesStagger = false;
       const __patchedMonthInPlace = __patchGamesListInPlace(list, htmlOut);
       if (!__patchedMonthInPlace) {
         list.innerHTML = htmlOut;
+        if (typeof __ssApplyStagger === "function") __ssApplyStagger(list, ".sf-match-row", 240);
+        const cntEl = list.querySelector(".gm-day-count");
+        if (cntEl && selectedDayGames.length > 0 && typeof __ssCountUp === "function") {
+          const totalN = selectedDayGames.length;
+          __ssCountUp(cntEl, 0, totalN, v => {
+            const n = Math.round(v);
+            return `${n} ${n === 1 ? "jogo" : "jogos"}`;
+          }, 260);
+        }
+        if ((isToday || liveCountToday > 0) && typeof __ssBounceGamesBall === "function") {
+          __ssBounceGamesBall(list);
+        }
 
         // Centraliza automaticamente o dia selecionado na faixa horizontal do calendário
         const activePillEl = list.querySelector(".gm-cal-day.active");
         if (activePillEl && typeof activePillEl.scrollIntoView === "function") {
           activePillEl.scrollIntoView({ behavior: "auto", inline: "center", block: "nearest" });
         }
+      } else {
+        if (__forceStagger && typeof __ssApplyStagger === "function") __ssApplyStagger(list, ".sf-match-row", 240);
+        if (__newLiveEntered && typeof __ssBounceGamesBall === "function") __ssBounceGamesBall(list);
       }
 
       const selectAndLoadDay = (targetIso) => {
@@ -6779,8 +6828,11 @@
         `;
       }
 
+      window.__ssForceGamesStagger = false;
       if (!__patchGamesListInPlace(list, htmlOut)) {
         list.innerHTML = htmlOut;
+        if (typeof __ssApplyStagger === "function") __ssApplyStagger(list, ".sf-match-row", 240);
+        if (typeof __ssBounceGamesBall === "function") __ssBounceGamesBall(list);
       }
     }
 
@@ -6870,7 +6922,10 @@
             if (!chosen) return;
             currentPlayer = JSON.parse(JSON.stringify(chosen));
             selectedBarIdx = -1;
-            if ($("playerDetailsView")) $("playerDetailsView").style.display = "block";
+            if ($("playerDetailsView")) {
+              $("playerDetailsView").style.display = "block";
+              if (typeof __ssPlayDetailExpand === "function") __ssPlayDetailExpand($("playerDetailsView"));
+            }
             renderPlayer();
             suggestSafeLine();
         if (typeof __restorePlayerViewHome === "function") __restorePlayerViewHome(false);
@@ -7547,7 +7602,7 @@
     return stepped;
   }
 
-  function __buildSingleTrendCardInnerHtml(c, idx, activeLine) {
+  function __buildSingleTrendCardInnerHtml(c, idx, activeLine, animateBars = true) {
     const p = c.player;
     const pic = getPlayerHeadshotUrl(p.id, p.headshot);
     const ini = p.name.split(" ").map(x => x[0]).slice(0, 2).join("").toUpperCase();
@@ -7585,15 +7640,17 @@
     const miniVals = miniGames.map(g => getStatVal(g, c.statKey));
     const maxV = Math.max(activeLine * 1.25, ...miniVals, 1);
     const refBottomPct = Math.min(92, (activeLine / maxV) * 100);
-    const miniBarsHtml = miniGames.map(g => {
+    const miniBarsHtml = miniGames.map((g, bIdx) => {
       const v = getStatVal(g, c.statKey);
       const hit = v > activeLine;
       const hPct = Math.max(10, Math.round((v / maxV) * 100));
       const oppShort = (g.opp || "").replace(/^vs\s+/i, "").replace(/^@\s+/i, "@");
+      const growCls = animateBars ? " is-mini-grow" : "";
+      const growStyle = animateBars ? ` --mini-delay:${Math.min(bIdx * 18, 180)}ms;` : "";
       return `
         <div class="trend-mini-col">
           <div class="trend-mini-val" style="color:${hit ? '#6EE7B7' : '#FCA5A5'}">${v}</div>
-          <div class="trend-mini-bar ${hit ? 'hit' : 'miss'}" style="height:${hPct}%;"></div>
+          <div class="trend-mini-bar${growCls} ${hit ? 'hit' : 'miss'}" style="height:${hPct}%;${growStyle}"></div>
           <div class="trend-mini-opp">${oppShort}</div>
         </div>
       `;
@@ -7710,7 +7767,7 @@
       const cardKey = __getTrendCardKey(c);
       const getActiveLine = () => (__trendLineOverrides.has(cardKey) ? __trendLineOverrides.get(cardKey) : c.line);
       const refreshThisCard = () => {
-        wrapEl.innerHTML = __buildSingleTrendCardInnerHtml(c, idx, getActiveLine());
+        wrapEl.innerHTML = __buildSingleTrendCardInnerHtml(c, idx, getActiveLine(), false);
       };
 
       if (actionBtn.hasAttribute("data-tr-minus") || actionBtn.hasAttribute("data-tr-plus")) {
@@ -7728,7 +7785,10 @@
         chartWindow = Math.min(20, Math.max(5, trendWindow));
         if ($("shWindowSelect")) $("shWindowSelect").value = String(chartWindow);
         selectedBarIdx = -1;
-        if ($("playerDetailsView")) $("playerDetailsView").style.display = "block";
+        if ($("playerDetailsView")) {
+          $("playerDetailsView").style.display = "block";
+          if (typeof __ssPlayDetailExpand === "function") __ssPlayDetailExpand($("playerDetailsView"));
+        }
         renderPlayer();
         if (typeof __restorePlayerViewHome === "function") __restorePlayerViewHome(false);
         document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === "tab-player"));
@@ -7773,7 +7833,8 @@
       const c = __trCurrentCards[idx];
       const cardKey = __getTrendCardKey(c);
       const activeLine = __trendLineOverrides.has(cardKey) ? __trendLineOverrides.get(cardKey) : c.line;
-      chunkHtml.push(`<div class="trend-card-wrap" data-tr-card="${idx}">${__buildSingleTrendCardInnerHtml(c, idx, activeLine)}</div>`);
+      const delayMs = Math.min((idx - start) * 20, 240);
+      chunkHtml.push(`<div class="trend-card-wrap ss-stagger-item" style="--stagger-delay:${delayMs}ms;" data-tr-card="${idx}">${__buildSingleTrendCardInnerHtml(c, idx, activeLine, true)}</div>`);
     }
     container.insertAdjacentHTML("beforeend", chunkHtml.join(""));
     __trRenderedCount = end;
@@ -7818,7 +7879,12 @@
 
     const totalRef = Math.max(cards.length, __trTotalUniverseCount || cards.length);
     if ($("trCountLabel")) {
-      $("trCountLabel").innerHTML = `<strong>${cards.length}</strong> de ${totalRef}`;
+      const lbl = $("trCountLabel");
+      lbl.innerHTML = `<strong>${cards.length}</strong> de ${totalRef}`;
+      const stEl = lbl.querySelector("strong");
+      if (stEl && cards.length > 0 && typeof __ssCountUp === "function") {
+        __ssCountUp(stEl, 0, cards.length, v => String(Math.round(v)), 260);
+      }
     }
     if (typeof __syncTrendsFilterUi === "function") {
       __syncTrendsFilterUi(cards.length);
@@ -9343,7 +9409,7 @@
                   <span><strong>${displayLive.clock || ''}</strong></span>
                 </div>
                 <div class="live-meter-bar">
-                  <div class="live-meter-fill" style="width:${pct}%; background:${fillColor};"></div>
+                  <div class="live-meter-fill${(() => { const s = window.__ssSeenMeterKeys || (window.__ssSeenMeterKeys = new Set()); const k = `${lg.player || ""}|${lg.stat || ""}|${lg.line || ""}|${lg.dir || ""}`; if (s.has(k)) return ""; s.add(k); return " is-hbar-grow"; })()}" style="width:${pct}%; background:${fillColor};"></div>
                 </div>
               </div>
             `;
@@ -10832,27 +10898,23 @@
         const allPlays = Array.isArray(sum.plays) ? sum.plays : (Array.isArray(sum.scoringPlays) ? sum.scoringPlays : []);
         const lastScoringPlay = [...allPlays].reverse().find(pl => Number(pl?.scoreValue) > 0 && Number(pl?.scoreValue) <= 3);
         if (prevM && (aNum > prevM.away || hNum > prevM.home)) {
-          delete activeModalScoreFlashes[modalKey];
           const awayTeamId = String(sumAway?.team?.id || sumAway?.id || "");
           const homeTeamId = String(sumHome?.team?.id || sumHome?.id || "");
           const playTeamId = String(lastScoringPlay?.team?.id || "");
-          let sideScored = "";
-          if (playTeamId && awayTeamId && playTeamId === awayTeamId && aNum > prevM.away) {
-            sideScored = "away";
-          } else if (playTeamId && homeTeamId && playTeamId === homeTeamId && hNum > prevM.home) {
-            sideScored = "home";
-          } else if (aNum > prevM.away && hNum === prevM.home) {
-            sideScored = "away";
-          } else if (hNum > prevM.home && aNum === prevM.away) {
-            sideScored = "home";
-          } else {
-            sideScored = (hNum - prevM.home) >= (aNum - prevM.away) ? "home" : "away";
+          const dAway = aNum - prevM.away;
+          const dHome = hNum - prevM.home;
+          if (dAway > 0) {
+            const valA = (lastScoringPlay && playTeamId && playTeamId === awayTeamId)
+              ? Number(lastScoringPlay.scoreValue)
+              : (dAway <= 3 ? dAway : 2);
+            triggerModalBasketFlash(modalKey, "away", valA, `${lastScoringPlay?.id || `m-${aNum}-${hNum}`}-a`);
           }
-          const rawDelta = sideScored === "away" ? (aNum - prevM.away) : (hNum - prevM.home);
-          const exactVal = (lastScoringPlay && ((sideScored === "away" && playTeamId === awayTeamId) || (sideScored === "home" && playTeamId === homeTeamId)))
-            ? Number(lastScoringPlay.scoreValue)
-            : (rawDelta > 0 && rawDelta <= 3 ? rawDelta : 2);
-          triggerModalBasketFlash(modalKey, sideScored, exactVal, String(lastScoringPlay?.id || `m-${aNum}-${hNum}`));
+          if (dHome > 0) {
+            const valH = (lastScoringPlay && playTeamId && playTeamId === homeTeamId)
+              ? Number(lastScoringPlay.scoreValue)
+              : (dHome <= 3 ? dHome : 2);
+            triggerModalBasketFlash(modalKey, "home", valH, `${lastScoringPlay?.id || `m-${aNum}-${hNum}`}-h`);
+          }
           prevModalScoresByEvent[modalKey] = { away: aNum, home: hNum };
         } else if (!prevM || aNum !== prevM.away || hNum !== prevM.home) {
           prevModalScoresByEvent[modalKey] = { away: aNum, home: hNum };
@@ -10882,6 +10944,9 @@
       (gamesData || []).forEach(item => { if (patchGame(item)) anyChanged = true; });
       (monthCachedGames || []).forEach(item => { if (patchGame(item)) anyChanged = true; });
       if (anyChanged) {
+        if (state === "in" && awayPts !== "-" && homePts !== "-") {
+          recordScoreDelta(evIdStr, parseInt(awayPts, 10), parseInt(homePts, 10));
+        }
         try {
           localStorage.setItem("nba_pro_today_games_v1", JSON.stringify(gamesData));
           if (monthCachedKey && Array.isArray(monthCachedGames) && monthCachedGames.length) {
@@ -10919,7 +10984,7 @@
 
     const luxScoreHtml = state === "pre"
       ? `<div class="md-lux-score is-vs">VS</div>`
-      : `<div class="md-lux-score">${renderAnimatedScoreSideHtml(awayPts, modalFlash?.side === "away" ? modalFlash.basketPts : 0, modalFlash?.flashSeq || 0, "away")}<span class="md-lux-score-sep">-</span>${renderAnimatedScoreSideHtml(homePts, modalFlash?.side === "home" ? modalFlash.basketPts : 0, modalFlash?.flashSeq || 0, "home")}</div>`;
+      : `<div class="md-lux-score">${renderAnimatedScoreSideHtml(awayPts, modalFlash?.away?.basketPts || 0, modalFlash?.away?.flashSeq || 0, "away")}<span class="md-lux-score-sep">-</span>${renderAnimatedScoreSideHtml(homePts, modalFlash?.home?.basketPts || 0, modalFlash?.home?.flashSeq || 0, "home")}</div>`;
 
     if ($("mdHeroBox")) {
       const heroEl = $("mdHeroBox");
@@ -11926,14 +11991,24 @@
 
   function handleMatchSubtabSelect(btn) {
     if (!btn) return;
+    const order = ["realtime", "boxscore", "linescore", "info", "analysis"];
+    const prevTab = activeMatchSubtab;
+    const nextTab = btn.dataset.mdtab || "boxscore";
     if (typeof __rtStopTimer === "function") __rtStopTimer();
     modalPlayerChartState = null;
-    activeMatchSubtab = btn.dataset.mdtab || "boxscore";
+    activeMatchSubtab = nextTab;
     document.querySelectorAll("#mdSubtabs button[data-mdtab]").forEach(x => {
       x.classList.toggle("active", x.dataset.mdtab === activeMatchSubtab);
     });
-    if ($("mdBodyContent")) $("mdBodyContent").scrollTop = 0;
+    const bodyEl = $("mdBodyContent");
+    if (bodyEl) bodyEl.scrollTop = 0;
     renderMatchModalContent();
+    if (bodyEl && prevTab !== nextTab && typeof __ssAnimatePanelEnter === "function") {
+      const pi = order.indexOf(prevTab);
+      const ni = order.indexOf(nextTab);
+      const dir = (pi !== -1 && ni !== -1) ? (ni > pi ? "right" : "left") : "fade";
+      __ssAnimatePanelEnter(bodyEl, dir);
+    }
   }
 
   document.addEventListener("click", async (e) => {
@@ -12067,7 +12142,21 @@
     // [4] Pull-to-Refresh circular vetorial (V45: iOS Safari/PWA confiável + sync por aba)
     const ptrEl = $("ptrIndicator");
     if (ptrEl) {
-      const ptrRefreshSvg = '<svg class="ss-ptr-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>';
+      const ptrRefreshSvg = `<span class="ss-ptr-svg ss-ptr-ball-wrap" aria-hidden="true">${ICO.ball}</span>`;
+      const isPtrAllowed = () => Boolean(
+        (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+        window.navigator?.standalone === true ||
+        (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+        ("ontouchstart" in window && window.innerWidth <= 1024)
+      );
+      const isInsideScrolledArea = (target) => {
+        let cur = target;
+        while (cur && cur !== document.body && cur !== document.documentElement) {
+          if (cur.scrollTop > 2 && cur.scrollHeight > cur.clientHeight + 4) return true;
+          cur = cur.parentElement;
+        }
+        return false;
+      };
       const ptrCheckSvg = '<svg class="ss-ptr-svg" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
       const PTR_THRESHOLD = 42;
       let ptrStartX = 0, ptrStartY = 0, ptrPull = 0;
@@ -12089,7 +12178,8 @@
           $("livePlayerSheetModal")?.classList.contains("open") ||
           $("trendsFilterModal")?.classList.contains("open") ||
           $("shareCardModal")?.classList.contains("open") ||
-          $("newsReaderModal")?.classList.contains("open")
+          $("newsReaderModal")?.classList.contains("open") ||
+          $("globalSearchModal")?.classList.contains("open")
         );
       };
 
@@ -12162,8 +12252,8 @@
       };
 
       document.addEventListener("touchstart", (e) => {
-        if (ptrRefreshing || hasBlockingOverlay() || e.touches.length !== 1) return;
-        if (e.target && e.target.closest("input, textarea, select")) return;
+        if (!isPtrAllowed() || ptrRefreshing || hasBlockingOverlay() || e.touches.length !== 1) return;
+        if (e.target && (e.target.closest("input, textarea, select") || isInsideScrolledArea(e.target))) return;
         if (getScrollTop() <= 4) {
           ptrStartX = e.touches[0].clientX;
           ptrStartY = e.touches[0].clientY;
@@ -12289,6 +12379,7 @@
   }
 
   document.addEventListener("visibilitychange", () => {
+    if (document.body) document.body.classList.toggle("ss-tab-hidden", Boolean(document.hidden));
     startAutoLiveLoop();
     if (!document.hidden && (Date.now() - __lastAutoSyncTs) > 15000) {
       runAutoLiveSync(false);
@@ -13424,7 +13515,11 @@
 
     if ($("teamDetailView")) $("teamDetailView").style.display = "none";
     if ($("teamsGridView")) $("teamsGridView").style.display = "none";
-    if ($("tmPlayerDetailView")) { $("tmPlayerDetailView").style.display = "block"; __triggerViewTransition($("tmPlayerDetailView"), "right"); }
+    if ($("tmPlayerDetailView")) {
+      $("tmPlayerDetailView").style.display = "block";
+      if (typeof __ssPlayDetailExpand === "function") __ssPlayDetailExpand($("tmPlayerDetailView"));
+      else __triggerViewTransition($("tmPlayerDetailView"), "right");
+    }
 
     if ($("tmPlayerBackLbl")) {
       $("tmPlayerBackLbl").textContent = __tmPlayerReturnSubtab === "tm-lineup"
@@ -14059,7 +14154,7 @@
     grid.querySelectorAll("[data-tm-open]").forEach(btn => {
       btn.onclick = () => {
         const tm = NBA_TEAMS.find(x => x.abbr === btn.dataset.tmOpen);
-        if (tm) __openTeamDetail(tm, false);
+        if (tm) __openTeamDetail(tm, false, btn.querySelector(".tm-tile-logo"));
       };
     });
   }
@@ -14781,26 +14876,39 @@
     return runPromise;
   }
 
-  function __openTeamDetail(teamObj, forceRefresh = false) {
+  function __openTeamDetail(teamObj, forceRefresh = false, sourceLogoEl = null) {
     if (__tmPlayerOpenInTeams) __restorePlayerViewHome(false);
     __tmSelectedTeam = teamObj;
     __tmActiveSubtab = "tm-lineup";
     __tmLineupSide = "team";
     __tmSchedFilter = "all";
     __tmRosterFilter = "all";
-    if ($("teamsGridView")) $("teamsGridView").style.display = "none";
-    if ($("tmPlayerDetailView")) $("tmPlayerDetailView").style.display = "none";
-    if ($("teamDetailView")) { $("teamDetailView").style.display = "block"; __triggerViewTransition($("teamDetailView"), "right"); }
-    document.querySelectorAll("#tmSubtabs .sh-subtab").forEach(b => b.classList.toggle("active", b.dataset.tmtab === "tm-lineup"));
-    ["tm-lineup", "tm-games", "tm-stats", "tm-roster"].forEach(id => {
-      if ($(id)) $(id).classList.toggle("active", id === "tm-lineup");
-    });
-    document.querySelectorAll("#tmSchedFilters .chip").forEach(c => c.classList.toggle("active", c.dataset.tsf === "all"));
-    document.querySelectorAll("#tmRosterFilters .chip").forEach(c => c.classList.toggle("active", c.dataset.trf === "all"));
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    // Inicia __loadTeamData antes de renderizar para evitar requisição duplicada via __renderTeamLineupView
-    __loadTeamData(teamObj, forceRefresh);
-    __renderTeamDetailViews();
+    const commitView = (usedVt) => {
+      if ($("teamsGridView")) $("teamsGridView").style.display = "none";
+      if ($("tmPlayerDetailView")) $("tmPlayerDetailView").style.display = "none";
+      if ($("teamDetailView")) {
+        $("teamDetailView").style.display = "block";
+        if (!usedVt) {
+          if (typeof __ssPlayDetailExpand === "function") __ssPlayDetailExpand($("teamDetailView"));
+          else __triggerViewTransition($("teamDetailView"), "right");
+        }
+      }
+      document.querySelectorAll("#tmSubtabs .sh-subtab").forEach(b => b.classList.toggle("active", b.dataset.tmtab === "tm-lineup"));
+      ["tm-lineup", "tm-games", "tm-stats", "tm-roster"].forEach(id => {
+        if ($(id)) $(id).classList.toggle("active", id === "tm-lineup");
+      });
+      document.querySelectorAll("#tmSchedFilters .chip").forEach(c => c.classList.toggle("active", c.dataset.tsf === "all"));
+      document.querySelectorAll("#tmRosterFilters .chip").forEach(c => c.classList.toggle("active", c.dataset.trf === "all"));
+      // Inicia __loadTeamData antes de renderizar para evitar requisição duplicada via __renderTeamLineupView
+      __loadTeamData(teamObj, forceRefresh);
+      __renderTeamDetailViews();
+    };
+    if (typeof __ssRunTeamViewTransition === "function") {
+      __ssRunTeamViewTransition(sourceLogoEl, commitView);
+    } else {
+      commitView(false);
+    }
+    window.scrollTo({ top: 0, behavior: "auto" });
   }
 
   function __renderTeamDetailViews() {
@@ -17164,9 +17272,22 @@
     openBtn.dataset.gsBound = "1";
 
     const closeGs = () => {
+      if (!modal.classList.contains("open")) return;
       modal.classList.remove("open");
       input.blur();
-      __ssRestoreFocusAfterModal();
+      let restored = false;
+      const done = () => {
+        if (restored) return;
+        restored = true;
+        __ssRestoreFocusAfterModal();
+      };
+      const onEnd = (ev) => {
+        if (ev.target !== modal) return;
+        modal.removeEventListener("transitionend", onEnd);
+        done();
+      };
+      modal.addEventListener("transitionend", onEnd);
+      setTimeout(() => { modal.removeEventListener("transitionend", onEnd); done(); }, 280);
     };
 
     const jumpToMainTab = (tabId) => {
@@ -17266,7 +17387,8 @@
       modal.classList.add("open");
       input.value = "";
       renderGsResults("");
-      setTimeout(() => input.focus(), 40);
+      if (typeof __ssFocusModal === "function") __ssFocusModal(modal, "#gsInput");
+      else setTimeout(() => input.focus(), 40);
     });
     if (closeBtn) closeBtn.addEventListener("click", closeGs);
     modal.addEventListener("click", (e) => {
@@ -17388,9 +17510,201 @@
     } catch (_) {}
   })();
 
+
+  // ===== SAFESTATS V97: ANIMAÇÕES & MICROINTERAÇÕES (GPU + REDUCED MOTION) =====
+  function __ssPrefersReducedMotion() {
+    try {
+      return Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function __ssSyncGamesSyncingClass() {
+    const sync = () => {
+      const active = Boolean(
+        $("btnRefreshGames")?.classList.contains("is-syncing") ||
+        $("btnRefreshAll")?.classList.contains("is-spinning")
+      );
+      if (document.body) document.body.classList.toggle("ss-games-syncing", active);
+    };
+    sync();
+    if (typeof MutationObserver === "undefined") return;
+    ["btnRefreshGames", "btnRefreshAll"].forEach(id => {
+      const el = $(id);
+      if (!el || el.dataset.ssSyncObs === "1") return;
+      el.dataset.ssSyncObs = "1";
+      new MutationObserver(sync).observe(el, { attributes: true, attributeFilter: ["class"] });
+    });
+  }
+
+  function __ssApplyStagger(rootEl, selector, maxDelayMs = 240) {
+    if (!rootEl || __ssPrefersReducedMotion() || document.hidden) return;
+    const items = rootEl.querySelectorAll(selector);
+    items.forEach((el, idx) => {
+      const delay = Math.min(idx * 20, maxDelayMs);
+      el.style.setProperty("--stagger-delay", `${delay}ms`);
+      el.classList.remove("ss-stagger-item");
+      void el.offsetWidth;
+      el.classList.add("ss-stagger-item");
+      el.addEventListener("animationend", () => {
+        el.classList.remove("ss-stagger-item");
+        el.style.removeProperty("--stagger-delay");
+      }, { once: true });
+    });
+  }
+
+  function __ssBounceGamesBall(rootEl) {
+    if (!rootEl || __ssPrefersReducedMotion() || document.hidden) return;
+    const ball = rootEl.querySelector(".sf-day-games-chip .ss-ball-ico");
+    if (!ball) return;
+    ball.classList.remove("is-bouncing");
+    void ball.offsetWidth;
+    ball.classList.add("is-bouncing");
+    ball.addEventListener("animationend", () => ball.classList.remove("is-bouncing"), { once: true });
+  }
+
+  function __ssPlayDetailExpand(el) {
+    if (!el || __ssPrefersReducedMotion() || document.hidden) return;
+    el.classList.remove("ss-detail-expand");
+    void el.offsetWidth;
+    el.classList.add("ss-detail-expand");
+    el.addEventListener("animationend", () => el.classList.remove("ss-detail-expand"), { once: true });
+  }
+
+  function __ssCountUp(el, from, to, formatFn, duration = 260) {
+    if (!el) return;
+    if (el._ssCountRaf) {
+      cancelAnimationFrame(el._ssCountRaf);
+      el._ssCountRaf = 0;
+    }
+    const endVal = Number(to);
+    const startVal = Number(from);
+    if (!Number.isFinite(endVal) || !Number.isFinite(startVal) || __ssPrefersReducedMotion() || document.hidden || Math.abs(endVal - startVal) < 0.01) {
+      el.textContent = formatFn(endVal);
+      return;
+    }
+    const startTs = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - startTs) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = formatFn(startVal + (endVal - startVal) * eased);
+      if (t < 1) {
+        el._ssCountRaf = requestAnimationFrame(step);
+      } else {
+        el._ssCountRaf = 0;
+        el.textContent = formatFn(endVal);
+      }
+    };
+    el._ssCountRaf = requestAnimationFrame(step);
+  }
+
+  function __ssRunTeamViewTransition(sourceLogoEl, commitFn) {
+    const canVt = typeof document.startViewTransition === "function" &&
+      !__ssPrefersReducedMotion() &&
+      !document.hidden &&
+      sourceLogoEl instanceof HTMLElement &&
+      document.contains(sourceLogoEl);
+    if (!canVt) {
+      commitFn(false);
+      return;
+    }
+    const clearNames = () => {
+      try { sourceLogoEl.style.viewTransitionName = ""; } catch (_) {}
+      const heroLogo = $("tmHeroLogo");
+      if (heroLogo) {
+        try { heroLogo.style.viewTransitionName = ""; } catch (_) {}
+      }
+    };
+    try {
+      sourceLogoEl.style.viewTransitionName = "ss-team-logo";
+      const vt = document.startViewTransition(() => {
+        sourceLogoEl.style.viewTransitionName = "";
+        commitFn(true);
+        const heroLogo = $("tmHeroLogo");
+        if (heroLogo) heroLogo.style.viewTransitionName = "ss-team-logo";
+      });
+      if (vt && vt.finished) vt.finished.finally(clearNames);
+      else setTimeout(clearNames, 400);
+    } catch (_) {
+      clearNames();
+      commitFn(false);
+    }
+  }
+
+  function __initSlidingSegIndicators() {
+    const configs = [
+      { boxSel: "#ssBottomTabBar", btnSel: ".nav-btn" },
+      { boxSel: "#gmMainSubtabs", btnSel: ".tk-main-seg-btn" },
+      { boxSel: "#tkMainSubtabs", btnSel: ".tk-main-seg-btn" },
+      { boxSel: "#shSubtabs", btnSel: ".sh-subtab" },
+      { boxSel: "#tmSubtabs", btnSel: ".sh-subtab" },
+      { boxSel: "#mdSubtabs", btnSel: ".md-subtab-btn" },
+    ];
+    configs.forEach(({ boxSel, btnSel }) => {
+      const box = document.querySelector(boxSel);
+      if (!box || box.dataset.gliderBound === "1") return;
+      box.dataset.gliderBound = "1";
+      box.classList.add("has-ss-glider");
+
+      const glider = document.createElement("span");
+      glider.className = "ss-seg-glider";
+      glider.setAttribute("aria-hidden", "true");
+      box.insertBefore(glider, box.firstChild);
+
+      let wasHidden = true;
+      const syncPos = (instant = false) => {
+        const activeBtn = box.querySelector(`${btnSel}.active`);
+        if (!activeBtn) {
+          glider.style.opacity = "0";
+          wasHidden = true;
+          return;
+        }
+        const w = activeBtn.offsetWidth;
+        const h = activeBtn.offsetHeight;
+        if (!w || !h) {
+          glider.style.opacity = "0";
+          wasHidden = true;
+          return;
+        }
+        const x = activeBtn.offsetLeft;
+        const y = activeBtn.offsetTop;
+        const snap = instant || wasHidden || __ssPrefersReducedMotion();
+        if (snap) glider.style.transition = "none";
+        glider.style.opacity = "1";
+        glider.style.width = `${w}px`;
+        glider.style.height = `${h}px`;
+        glider.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+        wasHidden = false;
+        if (snap) {
+          void glider.offsetWidth;
+          glider.style.transition = "";
+        }
+      };
+
+      box.addEventListener("click", () => requestAnimationFrame(() => syncPos(false)));
+      if (typeof MutationObserver !== "undefined") {
+        const obs = new MutationObserver(() => requestAnimationFrame(() => syncPos(false)));
+        obs.observe(box, { subtree: true, attributes: true, attributeFilter: ["class"] });
+      }
+      if (typeof ResizeObserver !== "undefined") {
+        const ro = new ResizeObserver(() => syncPos(true));
+        ro.observe(box);
+      }
+      window.addEventListener("resize", () => syncPos(true), { passive: true });
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => syncPos(true)).catch(() => {});
+      }
+      requestAnimationFrame(() => syncPos(true));
+    });
+  }
+
   const __bootV83 = () => {
+    if (document.body) document.body.classList.toggle("ss-tab-hidden", Boolean(document.hidden));
     __initGlobalSearchV83();
     __initNetworkReconnectV83();
+    __ssSyncGamesSyncingClass();
+    __initSlidingSegIndicators();
     __bindHorizontalSubtabSwipe($("playerDetailsView"), () => document.querySelectorAll("#shSubtabs .sh-subtab"), 38);
     __bindHorizontalSubtabSwipe($("mdBodyContent"), () => document.querySelectorAll("#mdSubtabs .md-subtab-btn"), 48);
   };

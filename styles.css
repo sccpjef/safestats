@@ -5530,8 +5530,10 @@
       padding: 4px !important;
     }
     .sh-subtab.active {
-      background: var(--ss-surface-3) !important;
       color: #34D399 !important;
+    }
+    .sh-subtabs:not(.has-ss-glider) .sh-subtab.active {
+      background: var(--ss-surface-3) !important;
       border: 1px solid rgba(16, 185, 129, 0.35) !important;
     }
     .sf-date-card,
@@ -5773,7 +5775,7 @@
       border-top: 1px solid rgba(255, 255, 255, 0.14) !important;
       border-radius: 22px 22px 0 0 !important;
       transform: translateY(105%);
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: transform;
       box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.65) !important;
     }
@@ -6077,10 +6079,12 @@
       flex-shrink: 0;
     }
     #tmSubtabs.tm-pill-nav .sh-subtab.active {
-      background: rgba(210, 241, 76, 0.08) !important;
-      border-color: rgba(210, 241, 76, 0.22) !important;
       color: #D2F14C !important;
       font-weight: 800 !important;
+    }
+    #tmSubtabs.tm-pill-nav:not(.has-ss-glider) .sh-subtab.active {
+      background: rgba(210, 241, 76, 0.08) !important;
+      border-color: rgba(210, 241, 76, 0.22) !important;
     }
 
     /* Seção Escalação Provável */
@@ -7084,7 +7088,7 @@
       box-shadow: none !important;
       padding: 0 !important;
       transform: translate3d(100%, 0, 0);
-      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: transform;
     }
     #matchDetailModal.open .md-modal-sheet {
@@ -7437,7 +7441,7 @@
     #matchDetailModal .md-subtab-btn.active {
       color: var(--ss-text) !important;
     }
-    #matchDetailModal .md-subtab-btn.active::after {
+    #matchDetailModal .md-subtabs:not(.has-ss-glider) .md-subtab-btn.active::after {
       content: "";
       position: absolute;
       left: 16%;
@@ -7498,7 +7502,7 @@
       flex-direction: column;
       overflow: hidden;
       transform: translate3d(0, 104%, 0);
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: transform;
       box-shadow: 0 -16px 46px rgba(0, 0, 0, 0.72);
     }
@@ -9826,7 +9830,7 @@
       flex-direction: column;
       overflow: hidden;
       transform: translate3d(0, 105%, 0);
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: transform;
       box-shadow: 0 -14px 44px rgba(0, 0, 0, 0.65);
     }
@@ -10935,9 +10939,11 @@
       border: 1px solid transparent !important;
     }
     #shSubtabs .sh-subtab.active {
+      color: #6EE7B7 !important;
+    }
+    #shSubtabs:not(.has-ss-glider) .sh-subtab.active {
       background: linear-gradient(180deg, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0.09) 100%) !important;
       border-color: rgba(52, 211, 153, 0.46) !important;
-      color: #6EE7B7 !important;
       box-shadow: 0 3px 10px rgba(16, 185, 129, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
     }
 
@@ -10998,9 +11004,11 @@
       border: 1px solid transparent !important;
     }
     #tmSubtabs.tm-pill-nav .sh-subtab.active {
+      color: #6EE7B7 !important;
+    }
+    #tmSubtabs.tm-pill-nav:not(.has-ss-glider) .sh-subtab.active {
       background: linear-gradient(180deg, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0.09) 100%) !important;
       border-color: rgba(52, 211, 153, 0.46) !important;
-      color: #6EE7B7 !important;
     }
 
     /* --- 3. ACABAMENTO DOS CARDS DE TENDÊNCIAS (CARD UNIFICADO COM BRILHO DO TIME) --- */
@@ -11111,7 +11119,7 @@
     #toast.toast {
       top: calc(var(--safe-top) + 12px) !important;
       left: 50% !important;
-      transform: translate3d(-50%, -14px, 0) scale(0.94) !important;
+      transform: translate3d(-50%, 10px, 0) scale(0.96) !important;
       background: rgba(16, 21, 31, 0.88) !important;
       backdrop-filter: blur(18px) saturate(180%) !important;
       -webkit-backdrop-filter: blur(18px) saturate(180%) !important;
@@ -11133,7 +11141,7 @@
       opacity: 0 !important;
       pointer-events: none !important;
       z-index: 220 !important;
-      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease !important;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease !important;
     }
     #toast.toast.show {
       opacity: 1 !important;
@@ -12406,13 +12414,15 @@
     #ssBottomTabBar.top-nav .nav-btn svg {
       width: 20px !important;
       height: 20px !important;
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
+      transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
     }
     #ssBottomTabBar.top-nav .nav-btn.active {
-      background: linear-gradient(180deg, rgba(16, 185, 129, 0.24) 0%, rgba(16, 185, 129, 0.09) 100%) !important;
-      border-color: rgba(52, 211, 153, 0.42) !important;
       color: #6EE7B7 !important;
       font-weight: 800 !important;
+    }
+    #ssBottomTabBar.top-nav:not(.has-ss-glider) .nav-btn.active {
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.24) 0%, rgba(16, 185, 129, 0.09) 100%) !important;
+      border-color: rgba(52, 211, 153, 0.42) !important;
       box-shadow: 0 4px 14px rgba(16, 185, 129, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.15) !important;
     }
     #ssBottomTabBar.top-nav .nav-btn.active svg {
@@ -13809,9 +13819,12 @@ html, body {
 }
 .tk-main-seg-btn.active,
 .sh-subtab.active {
+  color: var(--ss-text) !important;
+}
+.tk-main-seg:not(.has-ss-glider) .tk-main-seg-btn.active,
+.sh-subtabs:not(.has-ss-glider) .sh-subtab.active {
   background: var(--ss-surface-2) !important;
   border: 1px solid rgba(52, 211, 153, 0.36) !important;
-  color: var(--ss-text) !important;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35) !important;
 }
 
@@ -14091,13 +14104,19 @@ html, body {
   background: rgba(3, 5, 9, 0.78);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  display: none;
+  display: flex;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
   align-items: flex-start;
   justify-content: center;
   padding: calc(env(safe-area-inset-top, 0px) + 14px) 12px 20px;
+  transition: opacity 0.22s ease, visibility 0.22s ease;
 }
 .gs-backdrop.open {
-  display: flex;
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
 }
 .gs-sheet {
   width: 100%;
@@ -14107,7 +14126,14 @@ html, body {
   border-radius: 16px;
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
   overflow: hidden;
-  animation: ssNativeTabIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  opacity: 0;
+  transform: translate3d(0, 16px, 0) scale(0.985);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  will-change: transform, opacity;
+}
+.gs-backdrop.open .gs-sheet {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
 }
 .gs-input-row {
   display: flex;
@@ -15134,5 +15160,319 @@ button, input, select, textarea {
   .sf-day-tile {
     width: 42px !important;
     height: 42px !important;
+  }
+}
+
+/* ============================================================================
+   SAFESTATS V97 — ANIMAÇÕES & MICROINTERAÇÕES (GPU ONLY + REDUCED MOTION)
+   ============================================================================ */
+
+/* 1. Entrada em cascata (stagger) nos cards */
+@keyframes ssStaggerIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.ss-stagger-item {
+  animation: ssStaggerIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger-delay, 0ms) both;
+  will-change: transform, opacity;
+}
+
+/* 2. Bola de basquete: gira no sync/PTR, quica em Hoje/LIVE e no skeleton */
+@keyframes ssBallSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes ssBallBounce {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  35% { transform: translate3d(0, -3.5px, 0) scale(1.08); }
+  65% { transform: translate3d(0, 1px, 0) scale(0.95); }
+}
+
+@keyframes ssSkelBallBounce {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.04, 0.94); }
+  45% { transform: translate3d(0, -11px, 0) scale(0.96, 1.05); }
+}
+
+@keyframes ssSkelBallShadow {
+  0%, 100% { transform: scaleX(1); opacity: 0.45; }
+  45% { transform: scaleX(0.55); opacity: 0.16; }
+}
+
+.sf-day-games-chip .ss-ball-ico {
+  transform-origin: center;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sf-day-games-chip .ss-ball-ico.is-bouncing {
+  animation: ssBallBounce 0.42s cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+body.ss-games-syncing .sf-day-games-chip .ss-ball-ico,
+body:has(#btnRefreshGames.is-syncing) .sf-day-games-chip .ss-ball-ico,
+body:has(#btnRefreshAll.is-spinning) .sf-day-games-chip .ss-ball-ico {
+  animation: ssBallSpin 0.85s linear infinite;
+}
+
+.ss-skel-ball-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 0 4px;
+  gap: 5px;
+}
+
+.ss-skel-ball-wrap {
+  display: inline-grid;
+  place-items: center;
+  animation: ssSkelBallBounce 0.62s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform;
+}
+
+.ss-skel-ball-wrap .ss-ball-ico {
+  width: 28px;
+  height: 28px;
+}
+
+.ss-skel-ball-shadow {
+  width: 24px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  animation: ssSkelBallShadow 0.62s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+/* Pull-to-refresh com bola girando */
+#ptrIndicator .ss-ptr-ball-wrap {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+}
+
+#ptrIndicator .ss-ptr-ball-wrap .ss-ball-ico {
+  width: 20px;
+  height: 20px;
+}
+
+#ptrIndicator.is-refreshing .ss-ptr-ball-wrap {
+  animation: ssBallSpin 0.72s linear infinite;
+}
+
+/* 3. Toast com barra fina de progresso */
+@keyframes ssToastProgressShrink {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+.ss-toast-progress {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--ss-green), var(--ss-green-bright));
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+#toast.is-warn .ss-toast-progress {
+  background: linear-gradient(90deg, #F59E0B, #FBBF24);
+}
+
+#toast.is-info .ss-toast-progress {
+  background: linear-gradient(90deg, #3B82F6, #60A5FA);
+}
+
+#toast.show .ss-toast-progress {
+  animation: ssToastProgressShrink 2.3s linear forwards;
+}
+
+/* 4. Indicador deslizante na barra principal e em todas as sub-abas */
+.has-ss-glider:not(#ssBottomTabBar) {
+  position: relative;
+}
+
+.ss-seg-glider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 10px;
+  background: var(--ss-surface-2);
+  border: 1px solid rgba(52, 211, 153, 0.36);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), width 0.22s cubic-bezier(0.22, 1, 0.36, 1), height 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+  will-change: transform, opacity;
+}
+
+#ssBottomTabBar > .ss-seg-glider {
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.24) 0%, rgba(16, 185, 129, 0.09) 100%);
+  border: 1px solid rgba(52, 211, 153, 0.42);
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+@media (min-width: 1180px) {
+  #ssBottomTabBar > .ss-seg-glider {
+    border-radius: 16px;
+  }
+}
+
+#shSubtabs > .ss-seg-glider,
+#tmSubtabs > .ss-seg-glider {
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0.09) 100%);
+  border: 1px solid rgba(52, 211, 153, 0.46);
+  box-shadow: 0 3px 10px rgba(16, 185, 129, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.has-ss-glider > button {
+  position: relative;
+  z-index: 1;
+}
+
+.has-ss-glider > button.active {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* 5. Gráficos: linha com stroke-dashoffset, minibarras e barras horizontais */
+@keyframes ssLineDraw {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+
+.sh-min-svg polyline.is-line-draw {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  animation: ssLineDraw 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ssMiniBarGrow {
+  from {
+    transform: scaleY(0.12);
+    opacity: 0.25;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: var(--bar-final-op, 1);
+  }
+}
+
+.trend-mini-bar.is-mini-grow,
+.sh-opp-pro-bar.is-mini-grow {
+  transform-origin: bottom center;
+  animation: ssMiniBarGrow 0.26s cubic-bezier(0.22, 1, 0.36, 1) var(--mini-delay, 0ms) both;
+}
+
+@keyframes ssHBarGrow {
+  from {
+    transform: scaleX(0);
+    opacity: 0.5;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+.live-meter-fill.is-hbar-grow {
+  transform-origin: left center;
+  animation: ssHBarGrow 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 6. Brilho discreto pulsando no card do jogo AO VIVO (apenas opacity) */
+@keyframes ssLiveCardGlow {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 0.8; }
+}
+
+.sf-match-row.is-live-row::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: 16px;
+  border: 1px solid rgba(248, 113, 113, 0.42);
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.22);
+  pointer-events: none;
+  opacity: 0.2;
+  animation: ssLiveCardGlow 2.4s ease-in-out infinite;
+  will-change: opacity;
+}
+
+/* 7. Transição suave de detalhe (Time/Jogador) + View Transitions */
+@keyframes ssDetailExpand {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.ss-detail-expand {
+  transform-origin: center top;
+  animation: ssDetailExpand 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+::view-transition-old(ss-team-logo),
+::view-transition-new(ss-team-logo) {
+  animation-duration: 0.26s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 8. Pausar animações quando a aba está em segundo plano */
+body.ss-tab-hidden *,
+body.ss-tab-hidden *::before,
+body.ss-tab-hidden *::after {
+  animation-play-state: paused !important;
+}
+
+/* 9. Respeito a prefers-reduced-motion (sem travar transform do glider) */
+@media (prefers-reduced-motion: reduce) {
+  .ss-stagger-item,
+  .sf-day-games-chip .ss-ball-ico,
+  .ss-skel-ball-wrap,
+  .ss-skel-ball-shadow,
+  #ptrIndicator .ss-ptr-ball-wrap,
+  .ss-toast-progress,
+  .sh-min-svg polyline.is-line-draw,
+  .trend-mini-bar.is-mini-grow,
+  .sh-opp-pro-bar.is-mini-grow,
+  .live-meter-fill.is-hbar-grow,
+  .sf-match-row.is-live-row::after,
+  .ss-detail-expand {
+    animation: none;
+    transition: none;
+  }
+
+  .ss-seg-glider {
+    animation: none;
+    transition: none;
+  }
+
+  .sf-match-row.is-live-row::after {
+    opacity: 0.55;
+  }
+
+  .gs-backdrop,
+  .gs-sheet {
+    transition: none;
   }
 }
