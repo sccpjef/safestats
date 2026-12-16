@@ -7255,6 +7255,27 @@
       filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5));
       display: block;
     }
+    .md-lux-logo-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      margin: 0;
+      background: transparent;
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: transform 0.16s ease;
+    }
+    .md-lux-logo-btn:active {
+      transform: scale(0.93);
+    }
+    .md-lux-logo-btn:focus-visible {
+      outline: 2px solid rgba(52, 211, 153, 0.65);
+      outline-offset: 3px;
+    }
     .md-lux-name {
       font-size: 14px;
       font-weight: 600;
@@ -10705,7 +10726,7 @@
       border: 1px solid rgba(255, 255, 255, 0.09) !important;
       border-radius: 14px !important;
       color: var(--ss-text) !important;
-      padding: 11px 38px 11px 38px !important;
+      padding: 11px 44px 11px 38px !important;
       font-size: 13px !important;
       font-weight: 600 !important;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
@@ -10721,16 +10742,32 @@
       box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12) !important;
     }
     #clearSearch.search-clear {
-      right: 9px !important;
-      width: 22px !important;
-      height: 22px !important;
+      right: 4px !important;
+      width: 40px !important;
+      height: 40px !important;
       border-radius: 50% !important;
-      background: rgba(255, 255, 255, 0.12) !important;
+      background: transparent !important;
       color: var(--ss-text-2) !important;
-      font-size: 14px !important;
+      font-size: 18px !important;
       display: none;
       place-items: center;
       padding: 0 !important;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #clearSearch.search-clear::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 22px;
+      height: 22px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      z-index: -1;
+    }
+    #clearSearch.search-clear:active::before {
+      background: rgba(255, 255, 255, 0.22);
     }
     #clearSearch.search-clear.show {
       display: grid !important;
@@ -15474,5 +15511,15 @@ body.ss-tab-hidden *::after {
   .gs-backdrop,
   .gs-sheet {
     transition: none;
+  }
+}
+
+/* Evita zoom automatico do iOS ao focar os campos de busca (fonte >= 16px no mobile) */
+@media (max-width: 768px) {
+  #playerSearch.search-input,
+  #tmSearchInput.tm-search-inp,
+  #trSearchInput.tm-search-inp,
+  #gsInput.gs-input {
+    font-size: 16px !important;
   }
 }

@@ -2584,7 +2584,7 @@
     box.querySelectorAll(".ac-item[data-id]").forEach(el => {
       el.onclick = () => {
         const found = list.find(x => String(x.id) === String(el.dataset.id));
-        if (found) selectPlayer(found);
+        if (found) selectPlayer(found, { scrollToChart: true });
       };
     });
   }
@@ -2696,7 +2696,7 @@
         const picked = picks[Number(btn.dataset.plDisc)]?.p;
         if (picked) {
           if (typeof __tapHaptic === "function") __tapHaptic(6);
-          selectPlayer({ id: picked.id, name: picked.name, team: picked.team, pos: picked.pos, headshot: picked.headshot });
+          selectPlayer({ id: picked.id, name: picked.name, team: picked.team, pos: picked.pos, headshot: picked.headshot }, { scrollToChart: true });
         }
       };
     });
@@ -2706,26 +2706,32 @@
   // Sub-tabs switching (Gráficos | Tabela | Confronto)
   const __SH_SUBTAB_ORDER = ["sh-charts", "sh-table", "sh-matchup"];
   let __shLastSubtab = "sh-charts";
+  function __activatePlayerSubtab(targetSh, opts = {}) {
+    const target = __SH_SUBTAB_ORDER.includes(targetSh) ? targetSh : "sh-charts";
+    const prevIdx = __SH_SUBTAB_ORDER.indexOf(__shLastSubtab);
+    const nextIdx = __SH_SUBTAB_ORDER.indexOf(target);
+    const dir = (prevIdx !== -1 && nextIdx !== -1 && prevIdx !== nextIdx)
+      ? (nextIdx > prevIdx ? "right" : "left")
+      : "fade";
+    const sub = $("shSubtabs");
+    if (sub) {
+      sub.querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.sh === target));
+    }
+    document.querySelectorAll("#tab-player .sh-panel, #tmPlayerMount .sh-panel").forEach(p => {
+      p.classList.toggle("active", p.id === target);
+    });
+    const shEl = $(target);
+    if (shEl && target !== __shLastSubtab && opts.animate !== false) {
+      __ssAnimatePanelEnter(shEl, dir);
+    }
+    __shLastSubtab = target;
+    if ($("playerDetailsView")) {
+      $("playerDetailsView").classList.toggle("is-chart-subtab", target === "sh-charts");
+    }
+  }
   $("shSubtabs").querySelectorAll("button").forEach(btn => {
     btn.onclick = () => {
-      const targetSh = btn.dataset.sh || "sh-charts";
-      const prevIdx = __SH_SUBTAB_ORDER.indexOf(__shLastSubtab);
-      const nextIdx = __SH_SUBTAB_ORDER.indexOf(targetSh);
-      const dir = (prevIdx !== -1 && nextIdx !== -1 && prevIdx !== nextIdx)
-        ? (nextIdx > prevIdx ? "right" : "left")
-        : "fade";
-      $("shSubtabs").querySelectorAll("button").forEach(b => b.classList.remove("active"));
-      document.querySelectorAll("#tab-player .sh-panel, #tmPlayerMount .sh-panel").forEach(p => p.classList.remove("active"));
-      btn.classList.add("active");
-      const shEl = $(targetSh);
-      if (shEl) {
-        shEl.classList.add("active");
-        if (targetSh !== __shLastSubtab) __ssAnimatePanelEnter(shEl, dir);
-      }
-      __shLastSubtab = targetSh;
-      if ($("playerDetailsView")) {
-        $("playerDetailsView").classList.toggle("is-chart-subtab", targetSh === "sh-charts");
-      }
+      __activatePlayerSubtab(btn.dataset.sh || "sh-charts");
     };
   });
 
@@ -3646,7 +3652,7 @@
     box.querySelectorAll("[data-fav-pl]").forEach(btn => {
       btn.onclick = () => {
         const p = favs[Number(btn.dataset.favPl)];
-        if (p && typeof selectPlayer === "function") selectPlayer(p);
+        if (p && typeof selectPlayer === "function") selectPlayer(p, { scrollToChart: true });
       };
     });
   }
@@ -5490,7 +5496,7 @@
     box.querySelectorAll("button[data-recent-idx]").forEach(btn => {
       btn.onclick = () => {
         const picked = list[Number(btn.dataset.recentIdx)];
-        if (picked) selectPlayer(picked);
+        if (picked) selectPlayer(picked, { scrollToChart: true });
       };
     });
   }
@@ -5505,10 +5511,33 @@
     return Boolean(a.name && b.name && normName(a.name) === normName(b.name));
   }
 
-  async function selectPlayer(item) {
+  function __scrollPlayerToChart() {
+    const run = () => {
+      const tab = $("tab-player");
+      const chart = $("sh-charts");
+      const pdv = $("playerDetailsView");
+      if (!tab || !chart || !pdv || !tab.classList.contains("active")) return;
+      if (pdv.style.display === "none" || pdv.parentElement?.id === "tmPlayerMount") return;
+      const reduce = typeof __ssPrefersReducedMotion === "function" ? __ssPrefersReducedMotion() : false;
+      const y = Math.max(0, chart.getBoundingClientRect().top + (window.scrollY || window.pageYOffset || 0) - 8);
+      try {
+        window.scrollTo({ top: y, behavior: reduce ? "auto" : "smooth" });
+      } catch (_) {
+        window.scrollTo(0, y);
+      }
+    };
+    requestAnimationFrame(() => setTimeout(run, 40));
+  }
+
+  async function selectPlayer(item, options = {}) {
     if (!item) return;
     __searchReqSeq++;
     clearTimeout(searchDebounce);
+    // Fecha teclado/zoom automático do campo de busca ao escolher o atleta
+    const activeEl = document.activeElement;
+    if (activeEl && activeEl.tagName === "INPUT" && ($("playerSearchCard")?.contains(activeEl) || activeEl.id === "playerSearch")) {
+      try { activeEl.blur(); } catch (_) {}
+    }
     const reqSeq = ++__playerSelectSeq;
     const targetId = String(item.id || "").trim();
     const targetName = String(item.name || "").trim();
@@ -5568,9 +5597,12 @@
       $("playerDetailsView").style.display = "block";
       if (typeof __ssPlayDetailExpand === "function") __ssPlayDetailExpand($("playerDetailsView"));
     }
+    // Sempre abre na sub-aba Gráficos ao escolher um jogador
+    __activatePlayerSubtab("sh-charts", { animate: false });
     if (typeof __syncPlayerTabUiState === "function") __syncPlayerTabUiState();
     renderPlayer();
     suggestSafeLine();
+    if (options.scrollToChart) __scrollPlayerToChart();
     await fetchLivePlayerGamelog(currentPlayer, reqSeq);
   }
 
@@ -11027,6 +11059,11 @@
     if ($("mdHeroBox")) {
       const heroEl = $("mdHeroBox");
       const heroKey = String(g.eventId || g.id || "");
+      const awayTeamLink = getTeamByAbbr(g.awayAbbr || "") || findTeamInText(g.away || "") || getTeamByAbbr(g.away || "");
+      const homeTeamLink = getTeamByAbbr(g.homeAbbr || "") || findTeamInText(g.home || "") || getTeamByAbbr(g.home || "");
+      const logoBtnHtml = (logo, team, name, abbr) => logo
+        ? `<button type="button" class="md-lux-logo-btn" data-md-team="${__escHtml(team?.abbr || abbr || "")}" data-md-team-name="${__escHtml(name || "")}" aria-label="Abrir página do time ${__escHtml(name || abbr || "")}" title="Ver time"><img class="md-lux-logo" src="${__escHtml(logo)}" alt="${__escHtml(abbr || name || "")}" decoding="async" /></button>`
+        : '';
       const nextCenterHtml = `
             <div class="md-lux-clock ${luxClockCls}">${luxClockTxt}</div>
             ${luxScoreHtml}
@@ -11043,13 +11080,13 @@
         heroEl.innerHTML = `
         <div class="md-lux-grid">
           <div class="md-lux-side">
-            ${awayLogo ? `<img class="md-lux-logo" src="${awayLogo}" alt="${g.awayAbbr || g.away}" decoding="async" />` : ''}
+            ${logoBtnHtml(awayLogo, awayTeamLink, g.away, g.awayAbbr)}
             <div class="md-lux-name">${g.away}</div>
             ${awayRec ? `<div class="md-lux-rec">${awayRec}</div>` : ''}
           </div>
           <div class="md-lux-center">${nextCenterHtml}</div>
           <div class="md-lux-side">
-            ${homeLogo ? `<img class="md-lux-logo" src="${homeLogo}" alt="${g.homeAbbr || g.home}" decoding="async" />` : ''}
+            ${logoBtnHtml(homeLogo, homeTeamLink, g.home, g.homeAbbr)}
             <div class="md-lux-name">${g.home}</div>
             ${homeRec ? `<div class="md-lux-rec">${homeRec}</div>` : ''}
           </div>
@@ -12096,6 +12133,21 @@
           if (err && err.name !== "AbortError") showToast("Placar copiado!");
         }
       }
+      return;
+    }
+    const mdTeamJumpBtn = e.target.closest("#mdHeroBox [data-md-team]");
+    if (mdTeamJumpBtn) {
+      e.preventDefault();
+      const teamAbbr = mdTeamJumpBtn.dataset.mdTeam || "";
+      const teamName = mdTeamJumpBtn.dataset.mdTeamName || "";
+      const tm = getTeamByAbbr(teamAbbr) || findTeamInText(teamName) || findTeamInText(teamAbbr);
+      if (!tm) return;
+      closeMatchModal();
+      const teamsNavBtn = document.querySelector('.nav-btn[data-tab="tab-teams"]');
+      if (teamsNavBtn) teamsNavBtn.click();
+      setTimeout(() => {
+        if (typeof __openTeamDetail === "function") __openTeamDetail(tm, false);
+      }, 80);
       return;
     }
     const dotsBtn = e.target.closest(".md-lux-dots-btn[data-to-toast]");
@@ -17410,7 +17462,7 @@
           if (found) {
             jumpToMainTab("tab-player");
             setTimeout(() => {
-              if (typeof selectPlayer === "function") selectPlayer(found);
+              if (typeof selectPlayer === "function") selectPlayer(found, { scrollToChart: true });
             }, 60);
           }
         };
