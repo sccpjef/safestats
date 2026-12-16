@@ -519,21 +519,9 @@ def build_news():
             except Exception:
                 break
 
-    # Fonte 2: FxTwitter API
-    try:
-        fx = http_get_json("https://api.fxtwitter.com/2/profile/UnderdogNBA/statuses?count=100", timeout=10)
-        lst = fx.get("results") or fx.get("statuses") or fx.get("tweets") or []
-        for tw in lst:
-            txt = tw.get("text") or (tw.get("raw_text") or {}).get("text") or ""
-            ts_sec = tw.get("created_timestamp")
-            pub = datetime.datetime.fromtimestamp(int(ts_sec), tz=datetime.timezone.utc).isoformat() if ts_sec else (tw.get("created_at") or "")
-            u = tw.get("url") or (f"https://x.com/UnderdogNBA/status/{tw.get('id')}" if tw.get("id") else "https://x.com/UnderdogNBA")
-            media = tw.get("media") or {}
-            photos = media.get("photos") or []
-            img = photos[0].get("url", "") if photos else ""
-            add_ud(tw.get("id") or u, txt, pub, u, img)
-    except Exception:
-        pass
+    # A antiga Fonte 2 (timeline de perfil da FxTwitter em /2/profile/.../statuses)
+    # foi descontinuada pelo servico (HTTP 404) e removida; os posts de X/Underdog
+    # seguem apenas pelos espelhos publicos do Bluesky acima.
 
     # Notícias NBA (GE + ESPN)
     articles = []

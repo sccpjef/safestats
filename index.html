@@ -22,14 +22,14 @@
   <meta name="twitter:description" content="Estatísticas da NBA, tendências de jogadores, lesões e bilhetes em um só lugar." />
   <link rel="preconnect" href="https://a.espncdn.com" crossorigin />
   <link rel="dns-prefetch" href="https://a.espncdn.com" />
-  <meta name="safestats-version" content="97" />
+  <meta name="safestats-version" content="98" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <script>
     (function () {
       var verMeta = document.querySelector('meta[name="safestats-version"]');
-      var CUR_VER = (verMeta && verMeta.getAttribute("content")) || "97";
+      var CUR_VER = (verMeta && verMeta.getAttribute("content")) || "98";
       var lastCheck = 0;
       var pendingVer = "";
       var bar = null;
@@ -84,7 +84,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="preload" href="./fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="./styles.min.css?v=97" />
+  <link rel="stylesheet" href="./styles.min.css?v=98" />
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Pular para o conteúdo</a>
@@ -986,12 +986,11 @@
   
     </div>
   </section>
-
-  <footer class="ss-footer-disclaimer" role="contentinfo">
-    <strong>SafeStats — NBA Analytics</strong> · Projeto independente, sem vínculo com a NBA, ESPN ou casas de apostas. Estatísticas e notícias têm caráter apenas informativo — confirme horários, escalações e odds nos canais oficiais. Apostas envolvem risco financeiro: jogue com responsabilidade e apenas se tiver 18 anos ou mais. Proibido para menores de 18 anos.
-  </footer>
-
 </main>
+
+<footer class="ss-footer-disclaimer" role="contentinfo">
+  <strong>SafeStats — NBA Analytics</strong> · Projeto independente, sem vínculo com a NBA, ESPN ou casas de apostas. Estatísticas e notícias têm caráter apenas informativo — confirme horários, escalações e odds nos canais oficiais. Apostas envolvem risco financeiro: jogue com responsabilidade e apenas se tiver 18 anos ou mais. Proibido para menores de 18 anos.
+</footer>
 
   <!-- MODAL GERAR CARD (PRINT COMPARTILHÁVEL DO GRÁFICO — v16) -->
   <div class="odds-modal-backdrop" id="shareCardModal" role="dialog" aria-modal="true" aria-label="Compartilhar card">
@@ -1128,7 +1127,7 @@
   </div>
 
 
-<script src="./app.min.js?v=97" defer></script>
+<script src="./app.min.js?v=98" defer></script>
 
   <!-- Modal / Tela de Detalhes do Jogo (Placar, Tempo & Box Score em Tempo Real) -->
 

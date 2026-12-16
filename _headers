@@ -5,7 +5,7 @@
   Permissions-Policy: geolocation=(), microphone=(), camera=(), payment=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Cross-Origin-Opener-Policy: same-origin-allow-popups
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://site.api.espn.com https://site.web.api.espn.com https://*.espn.com https://*.espncdn.com https://www.espn.com.br https://pox.globo.com https://translate.googleapis.com https://public.api.bsky.app https://api.fxtwitter.com https://fxtwitter.com https://nitter.poast.org https://nitter.privacydev.net https://api.rss2json.com https://generativelanguage.googleapis.com https://api.the-odds-api.com https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://site.api.espn.com https://site.web.api.espn.com https://*.espn.com https://*.espncdn.com https://www.espn.com.br https://translate.googleapis.com https://public.api.bsky.app https://generativelanguage.googleapis.com https://api.the-odds-api.com https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
 
 /
   Cache-Control: no-cache, no-store, must-revalidate
@@ -60,3 +60,6 @@
 
 /icon.svg
   Cache-Control: public, max-age=86400
+
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable

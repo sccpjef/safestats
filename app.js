@@ -523,22 +523,63 @@
     return ini || "NB";
   }
 
-  // ===== A11Y DE MODAIS (foco inicial, armadilha de Tab e restauração de foco) =====
+  // ===== A11Y DE MODAIS (foco inicial, armadilha de Tab, Esc e pilha de foco) =====
   const __SS_MODAL_IDS = ["shareCardModal", "trendsFilterModal", "newsReaderModal", "matchDetailModal", "livePlayerSheetModal", "globalSearchModal"];
-  let __ssLastFocusBeforeModal = null;
+  const __ssModalStack = [];
+
+  function __ssIsVisibleEl(el) {
+    if (!el || !el.isConnected) return false;
+    if (el.offsetParent === null && el !== document.activeElement) return false;
+    try {
+      const cs = getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden") return false;
+    } catch (_) {}
+    return true;
+  }
+
+  function __ssTopOpenModal() {
+    for (let i = __ssModalStack.length - 1; i >= 0; i--) {
+      const m = __ssModalStack[i]?.modal;
+      if (m && m.classList.contains("open")) return m;
+    }
+    for (let i = __SS_MODAL_IDS.length - 1; i >= 0; i--) {
+      const m = $(__SS_MODAL_IDS[i]);
+      if (m && m.classList.contains("open")) return m;
+    }
+    return null;
+  }
+
+  function __ssModalFocusables(modal) {
+    if (!modal) return [];
+    return Array.from(modal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+      .filter(el => el.offsetParent !== null || el === document.activeElement);
+  }
 
   function __ssFocusModal(modal, preferredSelector) {
     if (!modal) return;
-    const active = document.activeElement;
-    if (active instanceof HTMLElement && !modal.contains(active)) {
-      __ssLastFocusBeforeModal = active;
+    // Pilha de foco: cada modal guarda o foco de origem apenas na primeira
+    // abertura, então modais aninhados devolvem o foco para o modal de baixo.
+    for (let i = __ssModalStack.length - 1; i >= 0; i--) {
+      const m = __ssModalStack[i]?.modal;
+      if (!m || !m.classList.contains("open")) __ssModalStack.splice(i, 1);
+    }
+    const existing = __ssModalStack.find(item => item.modal === modal);
+    if (existing) {
+      __ssModalStack.splice(__ssModalStack.indexOf(existing), 1);
+      __ssModalStack.push(existing);
+    } else {
+      const active = document.activeElement;
+      __ssModalStack.push({
+        modal,
+        previousFocus: (active instanceof HTMLElement && !modal.contains(active)) ? active : null
+      });
     }
     const tryFocus = () => {
       // A transição de visibility pode atrasar ~240ms; só foca se o modal
-      // ainda estiver aberto e o foco ainda não estiver dentro dele.
-      if (!modal.classList.contains("open") || modal.contains(document.activeElement)) return;
+      // ainda estiver aberto, for o do topo e o foco não estiver dentro dele.
+      if (!modal.classList.contains("open") || __ssTopOpenModal() !== modal || modal.contains(document.activeElement)) return;
       const target = (preferredSelector && modal.querySelector(preferredSelector)) ||
-        modal.querySelector('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+        __ssModalFocusables(modal)[0];
       if (target && typeof target.focus === "function") {
         try { target.focus({ preventScroll: true }); } catch (_) { try { target.focus(); } catch (_) {} }
       }
@@ -559,13 +600,36 @@
     }, 600);
   }
 
-  function __ssRestoreFocusAfterModal() {
-    const anyOpen = __SS_MODAL_IDS.some(id => $(id)?.classList.contains("open"));
-    if (anyOpen) return;
-    if (__ssLastFocusBeforeModal && document.contains(__ssLastFocusBeforeModal)) {
-      try { __ssLastFocusBeforeModal.focus({ preventScroll: true }); } catch (_) {}
+  function __ssRestoreFocusAfterModal(closedModal) {
+    const closingEntry = closedModal ? __ssModalStack.find(item => item.modal === closedModal) : null;
+    // Limpa da pilha o modal fechado e qualquer outro que já não esteja aberto.
+    for (let i = __ssModalStack.length - 1; i >= 0; i--) {
+      const m = __ssModalStack[i]?.modal;
+      if (!m || !m.classList.contains("open")) __ssModalStack.splice(i, 1);
     }
-    __ssLastFocusBeforeModal = null;
+    const top = __ssTopOpenModal();
+    if (top) {
+      // Ainda há um modal aberto embaixo: garante o foco dentro do modal do topo.
+      if (top.contains(document.activeElement) && __ssIsVisibleEl(document.activeElement)) return;
+      const entry = __ssModalStack.find(item => item.modal === top);
+      const prevClose = closingEntry?.previousFocus;
+      if (prevClose && top.contains(prevClose) && __ssIsVisibleEl(prevClose)) {
+        try { prevClose.focus({ preventScroll: true }); } catch (_) {}
+        return;
+      }
+      const prev = entry?.previousFocus;
+      const target = (prev && top.contains(prev) && __ssIsVisibleEl(prev)) ? prev : __ssModalFocusables(top)[0];
+      if (target && typeof target.focus === "function") {
+        try { target.focus({ preventScroll: true }); } catch (_) {}
+      }
+      return;
+    }
+    // Nenhum modal aberto: devolve o foco ao elemento que abriu o modal fechado.
+    const candidate = closingEntry?.previousFocus || null;
+    __ssModalStack.length = 0;
+    if (candidate && __ssIsVisibleEl(candidate) && typeof candidate.focus === "function") {
+      try { candidate.focus({ preventScroll: true }); } catch (_) {}
+    }
   }
 
   async function __fetchJsonWithTimeout(targetUrl, timeoutMs = 5000, addBust = true) {
@@ -1518,41 +1582,13 @@
       return out;
     };
 
-    // Fontes ativas: Bluesky (public.api.bsky.app) e FxTwitter API, ambas com CORS liberado.
-    // Fontes RSS antigas (nitter/rss2json) e o RSS do ge.globo falhavam no navegador
-    // (CORS/dominios mortos) e foram removidas; ge.globo continua no news.json via pipeline.
+    // Fontes ativas: apenas perfis no Bluesky (public.api.bsky.app, CORS liberado).
+    // A timeline de perfil da FxTwitter (/2/profile/.../statuses) foi descontinuada
+    // (HTTP 404) e as fontes RSS antigas (nitter/rss2json) já não respondiam;
+    // ge.globo e demais matérias continuam chegando pelo news.json via pipeline.
     const sourceTasks = [
       fetchBskyActor24h("underdognba.bsky.social").catch(() => []),
-      fetchBskyActor24h("underdog-nba.bsky.social").catch(() => []),
-
-      (async () => {
-        const fxJson = await __nwFetchJsonFast(
-          "/api/fxtwitter-api/2/profile/UnderdogNBA/statuses?count=100",
-          "https://api.fxtwitter.com/2/profile/UnderdogNBA/statuses?count=100",
-          4500
-        );
-        const fxList = Array.isArray(fxJson?.results) ? fxJson.results
-          : (Array.isArray(fxJson?.statuses) ? fxJson.statuses
-            : (Array.isArray(fxJson?.tweets) ? fxJson.tweets : []));
-        const out = [];
-        fxList.forEach((tw, idx) => {
-          const txt = tw?.text || tw?.raw_text?.text || "";
-          const img = tw?.media?.photos?.[0]?.url || tw?.media?.all?.[0]?.thumbnail_url || tw?.media?.all?.[0]?.url || "";
-          const pub = tw?.created_timestamp ? new Date(Number(tw.created_timestamp) * 1000).toISOString() : (tw?.created_at || "");
-          const u = tw?.url || (tw?.id ? `https://x.com/UnderdogNBA/status/${tw.id}` : "https://x.com/UnderdogNBA");
-          const built = __nwBuildUnderdogItem({
-            id: tw?.id || u,
-            text: txt,
-            published: pub,
-            url: u,
-            image: img,
-            fallbackOffsetHours: Math.min(23.5, idx * 0.25)
-          });
-          if (built) out.push(built);
-        });
-        if (out.length) absorb(out);
-        return out;
-      })().catch(() => [])
+      fetchBskyActor24h("underdog-nba.bsky.social").catch(() => [])
     ];
 
     await Promise.allSettled(sourceTasks);
@@ -1756,8 +1792,9 @@
   }
 
   function __closeNewsReader() {
-    $("newsReaderModal")?.classList.remove("open");
-    __ssRestoreFocusAfterModal();
+    const modal = $("newsReaderModal");
+    modal?.classList.remove("open");
+    __ssRestoreFocusAfterModal(modal);
   }
 
   function __getTodayInjuryItems() {
@@ -8175,8 +8212,9 @@
   }
 
   function __closeTrendsFilterModal() {
-    $("trendsFilterModal")?.classList.remove("open");
-    __ssRestoreFocusAfterModal();
+    const modal = $("trendsFilterModal");
+    modal?.classList.remove("open");
+    __ssRestoreFocusAfterModal(modal);
   }
 
   function __clearAllTrendsFilters() {
@@ -10525,7 +10563,7 @@
     const m = $("matchDetailModal");
     if (m) m.classList.remove("open");
     unlockBodyScrollForModal();
-    __ssRestoreFocusAfterModal();
+    __ssRestoreFocusAfterModal(m);
   }
 
   // ===== CRUZAMENTO DE DESFALQUES (OUT) × TITULARES SAUDÁVEIS =====
@@ -15508,8 +15546,9 @@
   let __lastShareCardFilename = "safestats-card.png";
 
   function __scCloseModal() {
-    $("shareCardModal")?.classList.remove("open");
-    __ssRestoreFocusAfterModal();
+    const modal = $("shareCardModal");
+    modal?.classList.remove("open");
+    __ssRestoreFocusAfterModal(modal);
   }
 
   function __scLoadCorsImage(url, timeoutMs = 2400) {
@@ -16134,6 +16173,7 @@
     if (dlBtn) dlBtn.disabled = true;
 
     modal.classList.add("open");
+    __ssFocusModal(modal, "#shareCardCloseBtn");
 
     try {
       const canvas = await __renderPlayerShareCardCanvas();
@@ -16218,11 +16258,6 @@
   if ($("btnDownloadCardPng")) {
     $("btnDownloadCardPng").onclick = () => __triggerDownloadShareCard();
   }
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && $("shareCardModal")?.classList.contains("open")) {
-      __scCloseModal();
-    }
-  });
 
 
   // ===== V20: GESTO ARRASTAR DA ESQUERDA PARA DIREITA PARA VOLTAR NA ABA TIMES =====
@@ -16616,8 +16651,9 @@
 
   function __lpCloseModal() {
     __lpSheetState.open = false;
-    $("livePlayerSheetModal")?.classList.remove("open");
-    __ssRestoreFocusAfterModal();
+    const modal = $("livePlayerSheetModal");
+    modal?.classList.remove("open");
+    __ssRestoreFocusAfterModal(modal);
   }
 
   function __openLivePlayerSheet(playersList, index, teamAbbr) {
@@ -16635,7 +16671,9 @@
       selectedShotIdx: -1
     };
     __renderLivePlayerSheet(false, true);
-    $("livePlayerSheetModal")?.classList.add("open");
+    const modal = $("livePlayerSheetModal");
+    modal?.classList.add("open");
+    __ssFocusModal(modal, "#lpBackToMatchBtn");
     if ($("lpScrollBody")) $("lpScrollBody").scrollTop = 0;
   }
 
@@ -16973,11 +17011,6 @@
       __lpCloseModal();
     }
   });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && $("livePlayerSheetModal")?.classList.contains("open")) {
-      __lpCloseModal();
-    }
-  });
 
   function __bindFullScreenMatchSwipeBack() {
     const modal = $("matchDetailModal");
@@ -17279,7 +17312,7 @@
       const done = () => {
         if (restored) return;
         restored = true;
-        __ssRestoreFocusAfterModal();
+        __ssRestoreFocusAfterModal(modal);
       };
       const onEnd = (ev) => {
         if (ev.target !== modal) return;
@@ -17289,6 +17322,7 @@
       modal.addEventListener("transitionend", onEnd);
       setTimeout(() => { modal.removeEventListener("transitionend", onEnd); done(); }, 280);
     };
+    modal._ssClose = closeGs;
 
     const jumpToMainTab = (tabId) => {
       const navBtn = document.querySelector(`.nav-btn[data-tab="${tabId}"]`);
@@ -17395,9 +17429,6 @@
       if (e.target === modal) closeGs();
     });
     input.addEventListener("input", () => renderGsResults(input.value));
-    input.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeGs();
-    });
   }
 
   // 2) Swipe lateral suave entre sub-abas (Jogador e Detalhe da Partida)
@@ -17474,18 +17505,26 @@
     }
   }
 
-  // 4) Teclado: Escape fecha os modais principais e Tab fica preso dentro do modal aberto
+  // 4) Teclado: Escape fecha o modal do topo da pilha e Tab fica preso dentro dele
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-      if ($("trendsFilterModal")?.classList.contains("open")) { __closeTrendsFilterModal(); return; }
-      if ($("newsReaderModal")?.classList.contains("open")) { __closeNewsReader(); return; }
-      if ($("matchDetailModal")?.classList.contains("open")) { closeMatchModal(); return; }
+      const topModal = typeof __ssTopOpenModal === "function" ? __ssTopOpenModal() : null;
+      if (topModal) {
+        if (topModal.id === "trendsFilterModal") { __closeTrendsFilterModal(); return; }
+        if (topModal.id === "newsReaderModal") { __closeNewsReader(); return; }
+        if (topModal.id === "matchDetailModal") { closeMatchModal(); return; }
+        if (topModal.id === "livePlayerSheetModal") { __lpCloseModal(); return; }
+        if (topModal.id === "shareCardModal") { __scCloseModal(); return; }
+        if (topModal.id === "globalSearchModal") {
+          if (typeof topModal._ssClose === "function") topModal._ssClose();
+          return;
+        }
+      }
     }
     if (e.key !== "Tab") return;
-    const openModal = __SS_MODAL_IDS.map(id => $(id)).find(el => el && el.classList.contains("open"));
+    const openModal = typeof __ssTopOpenModal === "function" ? __ssTopOpenModal() : null;
     if (!openModal) return;
-    const focusables = Array.from(openModal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
-      .filter(el => el.offsetParent !== null || el === document.activeElement);
+    const focusables = __ssModalFocusables(openModal);
     if (!focusables.length) return;
     const first = focusables[0];
     const last = focusables[focusables.length - 1];
