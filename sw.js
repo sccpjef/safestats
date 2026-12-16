@@ -6,13 +6,13 @@
  *  - Requisições /api/* e cross-origin não são interceptadas.
  * A versão abaixo deve ser atualizada junto com o index.html (tools/bump_version.py).
  */
-const SW_VERSION = "94";
+const SW_VERSION = "95";
 const CACHE_NAME = `safestats-v${SW_VERSION}`;
 const CORE_ASSETS = [
   "./",
   "./index.html",
-  "./styles.min.css?v=94",
-  "./app.min.js?v=94",
+  "./styles.min.css?v=95",
+  "./app.min.js?v=95",
   "./fonts/inter-latin-var.woff2",
   "./manifest.json",
   "./icon.svg",
@@ -26,10 +26,10 @@ const CORE_ASSETS = [
 const OFFLINE_HTML = `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#07090C">
-<title>SafeStats — Offline</title>
+<meta name="theme-color" content="#05070B">
+<title>SafeStats - Offline</title>
 <style>
-  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0B0F17;color:#F1F5F9;
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#05070B;color:#F1F5F9;
        font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;text-align:center;padding:24px}
   .box{max-width:340px}
   .badge{width:64px;height:64px;border-radius:18px;margin:0 auto 18px;display:grid;place-items:center;

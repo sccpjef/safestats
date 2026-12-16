@@ -10,10 +10,33 @@
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
-  "background_color": "#07090C",
-  "theme_color": "#07090C",
+  "background_color": "#05070B",
+  "theme_color": "#05070B",
   "categories": ["sports", "news", "entertainment"],
   "prefer_related_applications": false,
+  "shortcuts": [
+    {
+      "name": "Jogos de hoje",
+      "short_name": "Jogos",
+      "description": "Rodada da NBA e placares ao vivo",
+      "url": "./?tab=games",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Tendências",
+      "short_name": "Tendências",
+      "description": "Tendências de jogadores por mercado",
+      "url": "./?tab=trends",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Buscar jogador",
+      "short_name": "Jogador",
+      "description": "Estatísticas individuais de jogadores",
+      "url": "./?tab=player",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
   "icons": [
     {
       "src": "./icon-192.png",

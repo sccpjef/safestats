@@ -49,7 +49,7 @@
 
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: var(--ss-font);
       background: var(--bg);
       color: var(--text);
       padding-top: calc(var(--safe-top) + 14px);
@@ -14937,4 +14937,20 @@ button, input, select, textarea {
   .ss-update-bar {
     bottom: 24px;
   }
+}
+
+/* ===== Rodapé / aviso legal ===== */
+.ss-footer-disclaimer {
+  max-width: 920px;
+  margin: 28px auto 0;
+  padding: 16px 16px 8px;
+  border-top: 1px solid var(--ss-border);
+  color: var(--ss-text-3);
+  font-size: 11px;
+  line-height: 1.65;
+  text-align: center;
+}
+.ss-footer-disclaimer strong {
+  color: var(--ss-text-2);
+  font-weight: 800;
 }

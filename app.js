@@ -503,18 +503,68 @@
 
   // ===== UTILS =====
   const $ = id => document.getElementById(id);
-  let __espnProxyMode = "auto";
 
-  function __toSameOriginApiProxy(rawUrl) {
-    if (typeof location === "undefined" || !/^https?:$/i.test(location.protocol || "")) return null;
-    if (/\.github\.io$/i.test(location.hostname || "")) return null;
-    if (/^https:\/\/site\.api\.espn\.com\//i.test(rawUrl)) {
-      return rawUrl.replace(/^https:\/\/site\.api\.espn\.com\//i, "/api/espn/");
+  // Escapa texto vindo de fontes externas (ESPN, RSS, X/Bluesky, dados locais)
+  // antes de interpolar em innerHTML. Use sempre que o valor não for 100% estático.
+  function __escHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[ch]));
+  }
+
+  function __safeInitials(name) {
+    const ini = String(name || "NB").trim().split(/\s+/).map(x => x[0]).join("")
+      .replace(/[^A-Za-zÀ-ÿ0-9]/g, "").slice(0, 2).toUpperCase();
+    return ini || "NB";
+  }
+
+  // ===== A11Y DE MODAIS (foco inicial, armadilha de Tab e restauração de foco) =====
+  const __SS_MODAL_IDS = ["shareCardModal", "trendsFilterModal", "newsReaderModal", "matchDetailModal", "livePlayerSheetModal", "globalSearchModal"];
+  let __ssLastFocusBeforeModal = null;
+
+  function __ssFocusModal(modal, preferredSelector) {
+    if (!modal) return;
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && !modal.contains(active)) {
+      __ssLastFocusBeforeModal = active;
     }
-    if (/^https:\/\/site\.web\.api\.espn\.com\//i.test(rawUrl)) {
-      return rawUrl.replace(/^https:\/\/site\.web\.api\.espn\.com\//i, "/api/espn-web/");
+    const tryFocus = () => {
+      // A transição de visibility pode atrasar ~240ms; só foca se o modal
+      // ainda estiver aberto e o foco ainda não estiver dentro dele.
+      if (!modal.classList.contains("open") || modal.contains(document.activeElement)) return;
+      const target = (preferredSelector && modal.querySelector(preferredSelector)) ||
+        modal.querySelector('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+      if (target && typeof target.focus === "function") {
+        try { target.focus({ preventScroll: true }); } catch (_) { try { target.focus(); } catch (_) {} }
+      }
+    };
+    tryFocus();
+    requestAnimationFrame(tryFocus);
+    const onTransitionEnd = (ev) => {
+      if (ev.target !== modal) return;
+      modal.removeEventListener("transitionend", onTransitionEnd);
+      tryFocus();
+    };
+    modal.addEventListener("transitionend", onTransitionEnd);
+    setTimeout(tryFocus, 80);
+    setTimeout(tryFocus, 300);
+    setTimeout(() => {
+      modal.removeEventListener("transitionend", onTransitionEnd);
+      tryFocus();
+    }, 600);
+  }
+
+  function __ssRestoreFocusAfterModal() {
+    const anyOpen = __SS_MODAL_IDS.some(id => $(id)?.classList.contains("open"));
+    if (anyOpen) return;
+    if (__ssLastFocusBeforeModal && document.contains(__ssLastFocusBeforeModal)) {
+      try { __ssLastFocusBeforeModal.focus({ preventScroll: true }); } catch (_) {}
     }
-    return null;
+    __ssLastFocusBeforeModal = null;
   }
 
   async function __fetchJsonWithTimeout(targetUrl, timeoutMs = 5000, addBust = true) {
@@ -537,45 +587,13 @@
 
   // site.api.espn.com devolve 403 para chamadas de navegador e não libera CORS.
   // O host site.web.api.espn.com serve os mesmos endpoints com CORS liberado,
-  // então o app passa a funcionar sem depender do proxy /api/espn do deploy.
+  // então o app fala direto com ele (sem proxy /api/*, que não existe no deploy).
   function __toEspnCorsHost(rawUrl) {
     return String(rawUrl || "").replace(/^https:\/\/site\.api\.espn\.com\//i, "https://site.web.api.espn.com/");
   }
 
   async function fetchFreshJson(url) {
-    const directUrl = __toEspnCorsHost(url);
-    const proxyUrl = __toSameOriginApiProxy(url);
-    if (!proxyUrl) {
-      return await __fetchJsonWithTimeout(directUrl, 8000, true);
-    }
-
-    if (__espnProxyMode === "direct") {
-      try {
-        return await __fetchJsonWithTimeout(directUrl, 7000, true);
-      } catch (_) {
-        return await __fetchJsonWithTimeout(proxyUrl, 7000, true);
-      }
-    }
-
-    if (__espnProxyMode === "proxy") {
-      try {
-        return await __fetchJsonWithTimeout(proxyUrl, 5000, true);
-      } catch (_) {
-        return await __fetchJsonWithTimeout(directUrl, 7000, true);
-      }
-    }
-
-    try {
-      const winner = await Promise.any([
-        __fetchJsonWithTimeout(directUrl, 4200, true).then(data => ({ mode: "direct", data })),
-        __fetchJsonWithTimeout(proxyUrl, 6000, true).then(data => ({ mode: "proxy", data }))
-      ]);
-      __espnProxyMode = winner.mode;
-      return winner.data;
-    } catch (_) {
-      // Se os dois caminhos falharem, tenta o host direto mais uma vez.
-      return await __fetchJsonWithTimeout(directUrl, 8000, true);
-    }
+    return await __fetchJsonWithTimeout(__toEspnCorsHost(url), 8000, true);
   }
   function showToast(msg) {
     const t = $("toast");
@@ -595,7 +613,7 @@
       icoSvg = `<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>`;
     }
 
-    t.innerHTML = `<span class="ss-toast-ico" aria-hidden="true">${icoSvg}</span><span class="ss-toast-txt">${cleanTxt}</span>`;
+    t.innerHTML = `<span class="ss-toast-ico" aria-hidden="true">${icoSvg}</span><span class="ss-toast-txt">${__escHtml(cleanTxt)}</span>`;
     t.classList.add("show");
     clearTimeout(t._timer);
     t._timer = setTimeout(() => t.classList.remove("show"), 2300);
@@ -700,6 +718,7 @@
 
   let __preloadedScheduleLoaded = false;
   let __preloadedTrendsLoaded = false;
+  let __preloadedTrendsPromise = null;
 
   async function loadPreloadedScheduleJson() {
     try {
@@ -779,6 +798,22 @@
     } catch (_) {
       return false;
     }
+  }
+
+  // trends.json (~1,6 MB) é carregado sob demanda: ao abrir a aba Tendências
+  // (ou em segundo plano quando o usuário entra na aba Jogador).
+  function __ensurePreloadedTrendsLoaded() {
+    if (__preloadedTrendsLoaded) return Promise.resolve(true);
+    if (!__preloadedTrendsPromise) {
+      __preloadedTrendsPromise = loadPreloadedTrendsJson().then(ok => {
+        if (!ok) __preloadedTrendsPromise = null;
+        return ok;
+      }).catch(() => {
+        __preloadedTrendsPromise = null;
+        return false;
+      });
+    }
+    return __preloadedTrendsPromise;
   }
 
   function __toIsoDateOffset(ms, deltaDays) {
@@ -999,6 +1034,8 @@
         if (typeof __restorePlayerViewHome === "function") __restorePlayerViewHome(false);
         if (typeof renderQuickChips === "function") renderQuickChips();
         if (typeof __syncPlayerTabUiState === "function") __syncPlayerTabUiState();
+        // Carrega o pool de tendências em segundo plano para destaques/busca local
+        if (!__preloadedTrendsLoaded) setTimeout(() => { __ensurePreloadedTrendsLoaded(); }, 450);
       }
       if (targetTab !== "tab-teams" && typeof __tmStopLivePoll === "function") {
         __tmStopLivePoll();
@@ -1136,13 +1173,7 @@
 
   // Escapa texto vindo de fontes externas (RSS/Bluesky/X) antes de ir para innerHTML.
   function __nwEscapeHtml(value) {
-    return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
-    }[ch]));
+    return __escHtml(value);
   }
 
   function __nwLooksEnglish(text) {
@@ -1195,13 +1226,7 @@
 
   async function __nwTranslateRawQuery(textToTranslate, timeoutMs = 4200) {
     const q = encodeURIComponent(textToTranslate);
-    const isHttp = typeof location !== "undefined" && /^https?:$/i.test(location.protocol || "");
-    const urls = isHttp
-      ? [
-          `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=pt&dt=t&q=${q}`,
-          `/api/translate/translate_a/single?client=gtx&sl=en&tl=pt&dt=t&q=${q}`
-        ]
-      : [`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=pt&dt=t&q=${q}`];
+    const urls = [`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=pt&dt=t&q=${q}`];
 
     for (const u of urls) {
       try {
@@ -1343,36 +1368,30 @@
     }
   }
 
-  async function __nwFetchRssXml(proxyPath, directUrl, timeoutMs = 3800) {
-    const isHttp = typeof location !== "undefined" && /^https?:$/i.test(location.protocol || "");
-    const urls = (isHttp && proxyPath) ? [proxyPath, directUrl] : [directUrl];
+  // As antigas rotas /api/* de proxy não existem no deploy (Workers Static Assets).
+  // Mantemos a assinatura por compatibilidade, mas buscamos sempre a URL direta.
+  async function __nwFetchRssXml(_proxyPath, directUrl, timeoutMs = 3800) {
     try {
-      return await Promise.any(urls.map(async (u) => {
-        const xmlTxt = await __nwFetchTextFast(u, timeoutMs);
-        if (!xmlTxt || (!xmlTxt.includes("<item") && !xmlTxt.includes("<entry"))) {
-          throw new Error("Invalid RSS");
-        }
-        const doc = new DOMParser().parseFromString(xmlTxt, "text/xml");
-        const items = Array.from(doc.querySelectorAll("item"));
-        if (items.length > 0) return items;
-        const entries = Array.from(doc.querySelectorAll("entry"));
-        if (entries.length > 0) return entries;
-        throw new Error("Empty RSS");
-      }));
+      const xmlTxt = await __nwFetchTextFast(directUrl, timeoutMs);
+      if (!xmlTxt || (!xmlTxt.includes("<item") && !xmlTxt.includes("<entry"))) {
+        throw new Error("Invalid RSS");
+      }
+      const doc = new DOMParser().parseFromString(xmlTxt, "text/xml");
+      const items = Array.from(doc.querySelectorAll("item"));
+      if (items.length > 0) return items;
+      const entries = Array.from(doc.querySelectorAll("entry"));
+      if (entries.length > 0) return entries;
+      throw new Error("Empty RSS");
     } catch (_) {
       return [];
     }
   }
 
-  async function __nwFetchJsonFast(proxyPath, directUrl, timeoutMs = 3600) {
-    const isHttp = typeof location !== "undefined" && /^https?:$/i.test(location.protocol || "");
-    const urls = (isHttp && proxyPath) ? [proxyPath, directUrl] : [directUrl];
+  async function __nwFetchJsonFast(_proxyPath, directUrl, timeoutMs = 3600) {
     try {
-      return await Promise.any(urls.map(async (u) => {
-        const txt = await __nwFetchTextFast(u, timeoutMs);
-        if (!txt || txt.trim().startsWith("<")) throw new Error("Non-JSON");
-        return JSON.parse(txt);
-      }));
+      const txt = await __nwFetchTextFast(directUrl, timeoutMs);
+      if (!txt || txt.trim().startsWith("<")) throw new Error("Non-JSON");
+      return JSON.parse(txt);
     } catch (_) {
       return null;
     }
@@ -1495,32 +1514,9 @@
       return out;
     };
 
-    const parseRssListToTweets = (nodes, baseUrlHint = "https://x.com/UnderdogNBA") => {
-      const out = [];
-      nodes.forEach((n, idx) => {
-        const desc = n.querySelector("description")?.textContent || n.querySelector("summary")?.textContent || "";
-        const title = n.querySelector("title")?.textContent || "";
-        const rawBody = desc.length > title.length ? desc : title;
-        const img = desc.match(/<img[^>]+src=["']([^"']+)["']/i)?.[1]
-          || n.querySelector("enclosure")?.getAttribute("url")
-          || n.getElementsByTagName("media:content")[0]?.getAttribute("url") || "";
-        const linkEl = n.querySelector("link");
-        const rawUrl = (linkEl?.getAttribute("href") || linkEl?.textContent || "").trim();
-        const xUrl = rawUrl.replace(/https?:\/\/(?:fxtwitter\.com|fixupx\.com|nitter\.[^/]+)/i, "https://x.com").replace(/#m$/, "");
-        const pub = (n.querySelector("pubDate")?.textContent || n.querySelector("updated")?.textContent || n.querySelector("published")?.textContent || "").trim();
-        const built = __nwBuildUnderdogItem({
-          id: xUrl || title || `tw-${idx}`,
-          text: rawBody,
-          published: pub,
-          url: xUrl || baseUrlHint,
-          image: img,
-          fallbackOffsetHours: Math.min(23.5, idx * 0.3)
-        });
-        if (built) out.push(built);
-      });
-      return out;
-    };
-
+    // Fontes ativas: Bluesky (public.api.bsky.app) e FxTwitter API, ambas com CORS liberado.
+    // Fontes RSS antigas (nitter/rss2json) e o RSS do ge.globo falhavam no navegador
+    // (CORS/dominios mortos) e foram removidas; ge.globo continua no news.json via pipeline.
     const sourceTasks = [
       fetchBskyActor24h("underdognba.bsky.social").catch(() => []),
       fetchBskyActor24h("underdog-nba.bsky.social").catch(() => []),
@@ -1547,65 +1543,6 @@
             url: u,
             image: img,
             fallbackOffsetHours: Math.min(23.5, idx * 0.25)
-          });
-          if (built) out.push(built);
-        });
-        if (out.length) absorb(out);
-        return out;
-      })().catch(() => []),
-
-      (async () => {
-        const nodes = await __nwFetchRssXml(
-          "/api/fxtwitter/UnderdogNBA/feed.xml?count=100",
-          "https://fxtwitter.com/UnderdogNBA/feed.xml?count=100",
-          4500
-        );
-        const out = parseRssListToTweets(nodes, "https://x.com/UnderdogNBA");
-        if (out.length) absorb(out);
-        return out;
-      })().catch(() => []),
-
-      (async () => {
-        const nodes = await __nwFetchRssXml(
-          "/api/nitter1/UnderdogNBA/rss",
-          "https://nitter.poast.org/UnderdogNBA/rss",
-          4500
-        );
-        const out = parseRssListToTweets(nodes, "https://x.com/UnderdogNBA");
-        if (out.length) absorb(out);
-        return out;
-      })().catch(() => []),
-
-      (async () => {
-        const nodes = await __nwFetchRssXml(
-          "/api/nitter2/UnderdogNBA/rss",
-          "https://nitter.privacydev.net/UnderdogNBA/rss",
-          4500
-        );
-        const out = parseRssListToTweets(nodes, "https://x.com/UnderdogNBA");
-        if (out.length) absorb(out);
-        return out;
-      })().catch(() => []),
-
-      (async () => {
-        const rssUrl = encodeURIComponent("https://nitter.poast.org/UnderdogNBA/rss");
-        const j = await __nwFetchJsonFast(
-          `/api/rss2json/v1/api.json?rss_url=${rssUrl}`,
-          `https://api.rss2json.com/v1/api.json?rss_url=${rssUrl}`,
-          4500
-        );
-        const items = Array.isArray(j?.items) ? j.items : [];
-        const out = [];
-        items.forEach((it, idx) => {
-          const rawBody = (it?.description || "").length > (it?.title || "").length ? it.description : it.title;
-          const img = it?.thumbnail || it?.enclosure?.link || (rawBody || "").match(/<img[^>]+src=["']([^"']+)["']/i)?.[1] || "";
-          const built = __nwBuildUnderdogItem({
-            id: it?.guid || it?.link || `r2j-${idx}`,
-            text: rawBody,
-            published: it?.pubDate || "",
-            url: it?.link || "https://x.com/UnderdogNBA",
-            image: img,
-            fallbackOffsetHours: Math.min(23.5, idx * 0.35)
           });
           if (built) out.push(built);
         });
@@ -1729,7 +1666,7 @@
     const ago = __nwTimeAgoPt(tw._ts || tw.published);
     const tmChips = (tw._teams || []).slice(0, 2).map(ab => {
       const lg = typeof getTeamLogoUrl === "function" ? getTeamLogoUrl(ab) : "";
-      return `<span class="nw-team-mini">${lg ? `<img src="${lg}" alt=""  loading="lazy" decoding="async" />` : ""}${ab}</span>`;
+      return `<span class="nw-team-mini">${lg ? `<img src="${__escHtml(lg)}" alt=""  loading="lazy" decoding="async" />` : ""}${__escHtml(ab)}</span>`;
     }).join("");
 
     return `
@@ -1772,7 +1709,7 @@
     const ago = __nwTimeAgoPt(art._ts || art.published);
     const teamsHtml = (art._teams || []).map(ab => {
       const logo = typeof getTeamLogoUrl === "function" ? getTeamLogoUrl(ab) : "";
-      return `<span class="nw-team-mini">${logo ? `<img src="${logo}" alt=""  loading="lazy" decoding="async" />` : ""}${ab}</span>`;
+      return `<span class="nw-team-mini">${logo ? `<img src="${__escHtml(logo)}" alt=""  loading="lazy" decoding="async" />` : ""}${__escHtml(ab)}</span>`;
     }).join("");
 
     if ($("nwReaderHdrTitle")) {
@@ -1784,7 +1721,7 @@
       <div class="nw-meta-row">
         <span class="nw-tag ${cat.cls}">${cat.label}</span>
         ${ago ? `<span class="nw-time">${ago}</span>` : ""}
-        ${art.source ? `<span class="nw-time">• ${art.source}</span>` : ""}
+        ${art.source ? `<span class="nw-time">• ${__escHtml(art.source)}</span>` : ""}
         ${teamsHtml}
       </div>
       <div class="nw-reader-title" style="${art.isTweet ? 'white-space:pre-line; font-size:16px; font-weight:800; line-height:1.45;' : ''}">${__nwEscapeHtml(disp.headline)}</div>
@@ -1809,11 +1746,14 @@
     }
     if ($("btnNwReaderOk")) $("btnNwReaderOk").onclick = () => __closeNewsReader();
 
+    const wasOpen = modal.classList.contains("open");
     modal.classList.add("open");
+    if (!wasOpen) __ssFocusModal(modal, "#btnCloseNewsReader");
   }
 
   function __closeNewsReader() {
     $("newsReaderModal")?.classList.remove("open");
+    __ssRestoreFocusAfterModal();
   }
 
   function __getTodayInjuryItems() {
@@ -1913,20 +1853,20 @@
       } else {
         const listHtml = injItems.slice(0, 80).map((it, idx) => {
           const pic = getPlayerHeadshotUrl(it.athleteId, it.headshot);
-          const ini = it.name.split(" ").map(x => x[0]).slice(0, 2).join("").toUpperCase();
+          const ini = __safeInitials(it.name);
           const tmLogo = typeof getTeamLogoUrl === "function" ? getTeamLogoUrl(it.teamAbbr) : "";
           const stCls = it.sev === "out" ? "is-out" : (it.sev === "q" ? "is-q" : "is-dd");
           const stLbl = it.sev === "out" ? "FORA (OUT)" : (it.sev === "q" ? "DÚVIDA" : "DIA A DIA");
           const detailPt = __nwGetTranslatedText(it.detail, false) || "Status oficial no relatório da liga.";
           return `
             <button type="button" class="nw-inj-card" data-nw-inj-idx="${idx}">
-              <span class="nw-inj-av">${pic ? `<img src="${pic}" alt="${ini}" loading="lazy" onerror="this.remove();this.parentElement.textContent='${ini}';" />` : ini}</span>
+              <span class="nw-inj-av">${pic ? `<img src="${__escHtml(pic)}" alt="${ini}" loading="lazy" onerror="this.remove();this.parentElement.textContent='${ini}';" />` : ini}</span>
               <span class="nw-inj-mid">
                 <div class="nw-inj-name-row">
-                  <span class="nw-inj-name">${it.name}</span>
-                  <span class="nw-inj-team">${tmLogo ? `<img src="${tmLogo}" alt=""  loading="lazy" decoding="async" />` : ""}${it.teamAbbr}${it.pos ? ` • ${it.pos}` : ""}</span>
+                  <span class="nw-inj-name">${__escHtml(it.name)}</span>
+                  <span class="nw-inj-team">${tmLogo ? `<img src="${__escHtml(tmLogo)}" alt=""  loading="lazy" decoding="async" />` : ""}${__escHtml(it.teamAbbr)}${it.pos ? ` • ${__escHtml(it.pos)}` : ""}</span>
                 </div>
-                <div class="nw-inj-detail">${detailPt}</div>
+                <div class="nw-inj-detail">${__escHtml(detailPt)}</div>
               </span>
               <span class="nw-inj-st ${stCls}">${stLbl}</span>
             </button>
@@ -1995,7 +1935,7 @@
             <span class="nw-inj-pulse" aria-hidden="true"></span>
             <div style="min-width:0;">
               <div class="nw-inj-banner-title">${todayOutCount} ${todayOutCount === 1 ? "baixa confirmada (OUT)" : "baixas confirmadas (OUT)"} ${hasSlate ? "nos jogos de hoje" : "na liga"}</div>
-              ${sampleNames ? `<div class="nw-inj-banner-sub">${sampleNames}...</div>` : ""}
+              ${sampleNames ? `<div class="nw-inj-banner-sub">${__escHtml(sampleNames)}...</div>` : ""}
             </div>
           </div>
           <span class="nw-inj-banner-cta">Ver lista ›</span>
@@ -2015,7 +1955,7 @@
         const heroAgo = __nwTimeAgoPt(firstItem._ts || firstItem.published);
         const heroTeams = (firstItem._teams || []).map(ab => {
           const lg = typeof getTeamLogoUrl === "function" ? getTeamLogoUrl(ab) : "";
-          return `<span class="nw-team-mini">${lg ? `<img src="${lg}" alt=""  loading="lazy" decoding="async" />` : ""}${ab}</span>`;
+          return `<span class="nw-team-mini">${lg ? `<img src="${__escHtml(lg)}" alt=""  loading="lazy" decoding="async" />` : ""}${__escHtml(ab)}</span>`;
         }).join("");
 
         outHtml += `
@@ -2025,7 +1965,7 @@
               <div class="nw-meta-row">
                 <span class="nw-tag ${heroCat.cls}">${heroCat.label}</span>
                 ${heroAgo ? `<span class="nw-time">${heroAgo}</span>` : ""}
-                ${firstItem.source ? `<span class="nw-time">• ${firstItem.source}</span>` : ""}
+                ${firstItem.source ? `<span class="nw-time">• ${__escHtml(firstItem.source)}</span>` : ""}
                 ${heroTeams}
               </div>
               <div class="nw-hero-title">${__nwEscapeHtml(heroDisp.headline)}</div>
@@ -2047,7 +1987,7 @@
           const ago = __nwTimeAgoPt(art._ts || art.published);
           const tmChips = (art._teams || []).slice(0, 1).map(ab => {
             const lg = typeof getTeamLogoUrl === "function" ? getTeamLogoUrl(ab) : "";
-            return `<span class="nw-team-mini">${lg ? `<img src="${lg}" alt=""  loading="lazy" decoding="async" />` : ""}${ab}</span>`;
+            return `<span class="nw-team-mini">${lg ? `<img src="${__escHtml(lg)}" alt=""  loading="lazy" decoding="async" />` : ""}${__escHtml(ab)}</span>`;
           }).join("");
           return `
             <button type="button" class="nw-item-card" data-nw-art="${idx}">
@@ -2055,7 +1995,7 @@
                 <div class="nw-meta-row">
                   <span class="nw-tag ${cat.cls}">${cat.label}</span>
                   ${ago ? `<span class="nw-time">${ago}</span>` : ""}
-                  ${art.source ? `<span class="nw-time">• ${art.source}</span>` : ""}
+                  ${art.source ? `<span class="nw-time">• ${__escHtml(art.source)}</span>` : ""}
                   ${tmChips}
                 </div>
                 <div class="nw-item-title">${__nwEscapeHtml(disp.headline)}</div>
@@ -2184,10 +2124,7 @@
 
     const pUnderdog = __nwFetchUnderdogTweets(applyUnderdogBatch).then(applyUnderdogBatch).catch(() => {});
 
-    const pGe = __nwFetchRssXml("/api/ge-rss/basquete/nba/", "https://pox.globo.com/rss/ge/basquete/nba/", 3800).then(nodes => {
-      if (nodes.length) pushAndSyncArticles(__nwParseRssNodes(nodes, "ge.globo"));
-    }).catch(() => {});
-
+    // ge.globo é bloqueado por CORS no navegador; as matérias chegam pelo news.json.
     const pBrRss = __nwFetchRssXml("/api/espn-br/espn/rss/nba/news", "https://www.espn.com.br/espn/rss/nba/news", 3800).then(nodes => {
       if (nodes.length) pushAndSyncArticles(__nwParseRssNodes(nodes, "NBA Brasil"));
     }).catch(() => {});
@@ -2275,7 +2212,7 @@
     }).catch(() => {});
 
     try {
-      await Promise.allSettled([pUnderdog, pGe, pBrRss, pPtApi, pInj]);
+      await Promise.allSettled([pUnderdog, pBrRss, pPtApi, pInj]);
       __nwLastFetchTs = Date.now();
       if (__nwArticles.length || __nwUnderdogPosts.length || __nwInjuriesList.length) {
         __ssSmartCache.set("news_bundle", {
@@ -2379,6 +2316,12 @@
     $("brandLogoBtn").onclick = () => {
       window.location.reload();
     };
+    $("brandLogoBtn").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        window.location.reload();
+      }
+    });
   }
 
   $("btnRefreshAll").onclick = async () => {
@@ -2565,16 +2508,16 @@
     }
     box.innerHTML = list.map(m => {
       const pic = typeof getPlayerHeadshotUrl === "function" ? getPlayerHeadshotUrl(m.id, m.headshot) : (m.headshot || "");
-      const ini = (m.name || "NB").split(" ").map(x => x[0]).slice(0, 2).join("").toUpperCase();
+      const ini = __safeInitials(m.name);
       return `
-      <div class="ac-item" data-id="${m.id}">
+      <div class="ac-item" data-id="${__escHtml(m.id)}">
         <div class="ac-left">
           <div class="ac-avatar">
-            ${pic ? `<img src="${pic}" alt="${ini}" onerror="this.remove();this.parentElement.textContent='${ini}';"  loading="lazy" decoding="async" />` : ini}
+            ${pic ? `<img src="${__escHtml(pic)}" alt="${ini}" onerror="this.remove();this.parentElement.textContent='${ini}';"  loading="lazy" decoding="async" />` : ini}
           </div>
           <div>
-            <div class="ac-name">${m.name}</div>
-            <div class="ac-meta">${m.team || "NBA"} ${m.pos && m.pos !== '-' ? '• ' + m.pos : ''}</div>
+            <div class="ac-name">${__escHtml(m.name)}</div>
+            <div class="ac-meta">${__escHtml(m.team || "NBA")} ${m.pos && m.pos !== '-' ? '• ' + __escHtml(m.pos) : ''}</div>
           </div>
         </div>
         <span class="badge ${m.source === 'espn' ? 'badge-blue' : 'badge-green'}">${m.source === 'espn' ? 'NBA' : 'RÁPIDO'}</span>
@@ -2677,14 +2620,14 @@
         ${picks.map((item, idx) => {
           const pl = item.p;
           const pic = getPlayerHeadshotUrl(pl.id, pl.headshot);
-          const ini = pl.name.split(" ").map(x => x[0]).slice(0, 2).join("").toUpperCase();
+          const ini = __safeInitials(pl.name);
           const rgb = typeof __getTeamGlowRgb === "function" ? __getTeamGlowRgb(item.pAbbr) : "16, 185, 129";
           return `
             <button type="button" class="pl-disc-card" style="--disc-rgb:${rgb};" data-pl-disc="${idx}">
-              <span class="pl-disc-av">${pic ? `<img src="${pic}" alt="${ini}" loading="lazy" onerror="this.remove();this.parentElement.textContent='${ini}';" />` : ini}</span>
+              <span class="pl-disc-av">${pic ? `<img src="${__escHtml(pic)}" alt="${ini}" loading="lazy" onerror="this.remove();this.parentElement.textContent='${ini}';" />` : ini}</span>
               <span class="pl-disc-info">
-                <div class="pl-disc-name">${pl.name}</div>
-                <div class="pl-disc-meta"><span>${item.pAbbr || pl.team || "NBA"}</span><span>•</span><span class="pl-disc-pts">${item.avgPts.toFixed(1)} PTS</span></div>
+                <div class="pl-disc-name">${__escHtml(pl.name)}</div>
+                <div class="pl-disc-meta"><span>${__escHtml(item.pAbbr || pl.team || "NBA")}</span><span>•</span><span class="pl-disc-pts">${item.avgPts.toFixed(1)} PTS</span></div>
               </span>
             </button>
           `;
@@ -4037,10 +3980,10 @@
         </div>
         <div class="sh-next-opp-line">
           <span class="sh-next-vs">${prefixLoc}</span>
-          ${oppLogo ? `<img src="${oppLogo}" alt="${oppAbbr || oppShortName}" onerror="this.style.display='none'" loading="lazy" decoding="async" />` : ''}
-          <span>${oppShortName}</span>
+          ${oppLogo ? `<img src="${__escHtml(oppLogo)}" alt="${__escHtml(oppAbbr || oppShortName)}" onerror="this.style.display='none'" loading="lazy" decoding="async" />` : ''}
+          <span>${__escHtml(oppShortName)}</span>
         </div>
-        <div class="sh-next-when">${gm.liveScore ? gm.liveScore : `${dayShort} ${timeShort} • ${locWord}`}</div>
+        <div class="sh-next-when">${__escHtml(gm.liveScore ? gm.liveScore : `${dayShort} ${timeShort} • ${locWord}`)}</div>
       `;
     }
 
@@ -4048,17 +3991,17 @@
       box.innerHTML = `
         <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%;">
           <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-            ${oppLogo ? `<img class="team-logo" style="width:28px;height:28px;" src="${oppLogo}" alt="${oppAbbr || oppName}" loading="lazy" decoding="async" />` : ''}
+            ${oppLogo ? `<img class="team-logo" style="width:28px;height:28px;" src="${__escHtml(oppLogo)}" alt="${__escHtml(oppAbbr || oppName)}" loading="lazy" decoding="async" />` : ''}
             <div style="min-width:0;">
               <div style="font-size:10px; text-transform:uppercase; color:var(--muted); font-weight:800; letter-spacing:0.4px;">Próximo Adversário • ${locWord}</div>
               <div style="font-size:14px; font-weight:900; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                <span style="color:var(--muted); font-weight:700; margin-right:4px;">${prefixLoc}</span>${oppName}
+                <span style="color:var(--muted); font-weight:700; margin-right:4px;">${prefixLoc}</span>${__escHtml(oppName)}
               </div>
             </div>
           </div>
           <div style="text-align:right; flex-shrink:0;">
-            <span class="badge ${gm.liveScore ? 'badge-red' : 'badge-blue'}">${gm.liveScore || `${dayShort} • ${timeShort}`}</span>
-            <div style="font-size:10px; color:var(--muted); margin-top:4px;">O/U ${gm.ou} • ${gm.spread}</div>
+            <span class="badge ${gm.liveScore ? 'badge-red' : 'badge-blue'}">${__escHtml(gm.liveScore || `${dayShort} • ${timeShort}`)}</span>
+            <div style="font-size:10px; color:var(--muted); margin-top:4px;">O/U ${__escHtml(gm.ou)} • ${__escHtml(gm.spread)}</div>
           </div>
         </div>
       `;
@@ -4067,10 +4010,10 @@
 
   function renderPlayer() {
     const p = currentPlayer;
-    const initials = p.name.split(" ").map(x => x[0]).slice(0, 2).join("").toUpperCase();
+    const initials = __safeInitials(p.name);
     const profilePic = getPlayerHeadshotUrl(p.id, p.headshot);
     $("playerAvatar").innerHTML = profilePic
-      ? `<img src="${profilePic}" alt="${initials}" onerror="this.remove();this.parentElement.textContent='${initials}';"  loading="lazy" decoding="async" />`
+      ? `<img src="${__escHtml(profilePic)}" alt="${initials}" onerror="this.remove();this.parentElement.textContent='${initials}';"  loading="lazy" decoding="async" />`
       : initials;
     $("playerName").textContent = p.name;
 
@@ -4078,8 +4021,8 @@
     const tmLogo = getTeamLogoUrl(tm || p.team);
     const extraBio = [p.jersey ? `#${p.jersey}` : "", p.age ? `${p.age} anos` : "", p.height || ""].filter(Boolean).join(" • ");
     $("playerMeta").innerHTML = `
-      ${tmLogo ? `<img class="team-logo-sm" src="${tmLogo}" alt="" loading="lazy" decoding="async" />` : ''}
-      <span><strong>${tm?.name || p.team || "NBA"}</strong> • ${p.pos || "-"}${extraBio ? " • " + extraBio : ""}</span>
+      ${tmLogo ? `<img class="team-logo-sm" src="${__escHtml(tmLogo)}" alt="" loading="lazy" decoding="async" />` : ''}
+      <span><strong>${__escHtml(tm?.name || p.team || "NBA")}</strong> • ${__escHtml(p.pos || "-")}${extraBio ? " • " + __escHtml(extraBio) : ""}</span>
     `;
     __applyTeamGlow($("playerProfileCard"), p.team);
     __applyTeamGlow(document.querySelector(".sh-chart-shell"), p.team);
@@ -4122,7 +4065,7 @@
       if (noteEl) {
         if ((isOut || isDoubt) && detailTxt) {
           noteEl.className = "sh-cp-status-note " + (isOut ? "is-out" : "is-doubt");
-          noteEl.innerHTML = `<span class="sh-st-note-txt">${detailTxt}</span><span class="sh-st-note-time">Check ${checkHm}</span>`;
+          noteEl.innerHTML = `<span class="sh-st-note-txt">${__escHtml(detailTxt)}</span><span class="sh-st-note-time">Check ${checkHm}</span>`;
           noteEl.style.display = "flex";
           pillEl.onclick = () => {
             const open = noteEl.style.display !== "none";
@@ -4139,10 +4082,10 @@
     // Sincroniza o cabeçalho do jogador dentro do card do gráfico (acima das legendas)
     if ($("spAvatar")) {
       $("spAvatar").innerHTML = profilePic
-        ? `<img src="${profilePic}" alt="${initials}" onerror="this.remove();this.parentElement.textContent='${initials}';"  loading="lazy" decoding="async" />`
+        ? `<img src="${__escHtml(profilePic)}" alt="${initials}" onerror="this.remove();this.parentElement.textContent='${initials}';"  loading="lazy" decoding="async" />`
         : initials;
       $("spName").textContent = p.name;
-      $("spMeta").innerHTML = `${tmLogo ? `<img style="width:14px;height:14px;object-fit:contain;" src="${tmLogo}" alt="" loading="lazy" decoding="async" />` : ''}<span>${tm?.name || p.team || "NBA"} • ${p.pos || "-"}</span>`;
+      $("spMeta").innerHTML = `${tmLogo ? `<img style="width:14px;height:14px;object-fit:contain;" src="${__escHtml(tmLogo)}" alt="" loading="lazy" decoding="async" />` : ''}<span>${__escHtml(tm?.name || p.team || "NBA")} • ${__escHtml(p.pos || "-")}</span>`;
     }
 
     renderNextGameCard(p);
@@ -5455,9 +5398,9 @@
           const pic = getPlayerHeadshotUrl(p.id, p.headshot);
           return `
             <button type="button" class="recent-player-chip" data-recent-idx="${idx}">
-              ${pic ? `<img src="${pic}" alt="" onerror="this.remove();"  loading="lazy" decoding="async" />` : ''}
-              <span>${p.name}</span>
-              ${p.team ? `<span class="rp-team">${p.team}</span>` : ''}
+              ${pic ? `<img src="${__escHtml(pic)}" alt="" onerror="this.remove();"  loading="lazy" decoding="async" />` : ''}
+              <span>${__escHtml(p.name)}</span>
+              ${p.team ? `<span class="rp-team">${__escHtml(p.team)}</span>` : ''}
             </button>
           `;
         }).join("")}
@@ -5793,13 +5736,24 @@
     __singleDayFetchInFlight.add(isoDay);
     try {
       const ymd = isoDay.replace(/-/g, "");
-      // Busca dia anterior UTC e o próprio dia para cobrir todos os jogos no fuso BRT
+      // ESPN (host CORS) rejeita intervalo de datas (HTTP 400); busca dia anterior, dia e posterior.
       const [yy, mm, dd] = isoDay.split("-").map(Number);
-      const prevDt = new Date(Date.UTC(yy, mm - 1, dd - 1, 12, 0, 0));
-      const nextDt = new Date(Date.UTC(yy, mm - 1, dd + 1, 12, 0, 0));
       const fmtYmd = (d) => `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}${String(d.getUTCDate()).padStart(2, "0")}`;
-      const res = await fetchFreshJson(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${fmtYmd(prevDt)}-${fmtYmd(nextDt)}&limit=100`);
-      const evs = Array.isArray(res?.events) ? res.events : [];
+      const dayYmds = [-1, 0, 1].map((delta) => fmtYmd(new Date(Date.UTC(yy, mm - 1, dd + delta, 12, 0, 0))));
+      const dayResults = await Promise.allSettled(
+        dayYmds.map(dayYmd => fetchFreshJson(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${dayYmd}`))
+      );
+      const evs = [];
+      const seenDayEvs = new Set();
+      dayResults.forEach(r => {
+        if (r.status !== "fulfilled" || !r.value) return;
+        (r.value.events || []).forEach(ev => {
+          const k = String(ev?.id || "");
+          if (k && seenDayEvs.has(k)) return;
+          if (k) seenDayEvs.add(k);
+          evs.push(ev);
+        });
+      });
       if (evs.length > 0) {
         const mInfoNow = getCurrentBrtMonthDates();
         const mMap = new Map();
@@ -5965,13 +5919,6 @@
         }
       };
 
-      const fetchRangeEvents = async (startYmd, endYmd) => {
-        const data = await fetchFreshJson(
-          `https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${startYmd}-${endYmd}&limit=1000`
-        );
-        return Array.isArray(data?.events) ? data.events : [];
-      };
-
       const ingestEvents = (evs) => {
         evs.forEach(ev => {
           const evKey = String(ev.id || "");
@@ -5980,31 +5927,38 @@
         });
       };
 
-      // Executa em 2 ondas rápidas de 4 meses simultâneos (total ~1-2s para a temporada inteira!)
-      const CONCURRENCY = 4;
+      // A API da ESPN no host CORS rejeita intervalos (dates=inicio-fim → HTTP 400),
+      // então buscamos dia a dia com concorrência limitada.
+      const fetchDayEvents = async (ymd) => {
+        const data = await fetchFreshJson(
+          `https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${ymd}`
+        );
+        return Array.isArray(data?.events) ? data.events : [];
+      };
+
+      const fetchDaysEvents = async (daysArr, concurrency = 5) => {
+        const out = [];
+        const queue = daysArr.slice();
+        const workers = Array.from({ length: Math.min(concurrency, queue.length) }, async () => {
+          while (queue.length) {
+            const day = queue.shift();
+            try {
+              const evs = await fetchDayEvents(typeof day === "string" ? day : day.yyyymmdd);
+              evs.forEach(ev => out.push(ev));
+            } catch (_) {}
+          }
+        });
+        await Promise.allSettled(workers);
+        return out;
+      };
+
+      const CONCURRENCY = 2;
       for (let i = 0; i < monthChunks.length; i += CONCURRENCY) {
         const batch = monthChunks.slice(i, i + CONCURRENCY);
         await Promise.allSettled(batch.map(async (mc) => {
           try {
-            const firstYmd = mc.days[0].yyyymmdd;
-            const lastYmd = mc.days[mc.days.length - 1].yyyymmdd;
-            const evs = await fetchRangeEvents(firstYmd, lastYmd);
-            const gotDays = new Set();
-            evs.forEach(ev => {
-              const gObj = parseEspnEventToGame(ev, "s2627", "month");
-              if (gObj.brtDayIso) gotDays.add(gObj.brtDayIso);
-              if (ev.id) mapByEv.set(String(ev.id), gObj);
-            });
-            // Fallback: se algum mês grande veio cortado (< 10 dias), divide em 2 quinzenas
-            if (mc.days.length >= 20 && gotDays.size < 10) {
-              const mid = Math.floor(mc.days.length / 2);
-              const [r1, r2] = await Promise.allSettled([
-                fetchRangeEvents(mc.days[0].yyyymmdd, mc.days[mid - 1].yyyymmdd),
-                fetchRangeEvents(mc.days[mid].yyyymmdd, mc.days[mc.days.length - 1].yyyymmdd)
-              ]);
-              if (r1.status === "fulfilled") ingestEvents(r1.value);
-              if (r2.status === "fulfilled") ingestEvents(r2.value);
-            }
+            const evs = await fetchDaysEvents(mc.days, 5);
+            ingestEvents(evs);
           } catch (_) {}
           monthFetchedDaysCount = Math.min(mInfo.days.length, monthFetchedDaysCount + mc.days.length);
         }));
@@ -7028,48 +6982,34 @@
       const seen = new Set();
       const combined = [];
 
-      let rangeOk = false;
-      try {
-        const rangeRes = await fetchFreshJson(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${dPrev.yyyymmdd}-${d2.yyyymmdd}&limit=100`);
-        const evs = Array.isArray(rangeRes?.events) ? rangeRes.events : [];
-        if (evs.length > 0) {
-          evs.forEach(ev => {
+      // A API da ESPN no host CORS não aceita intervalo (dates=inicio-fim → HTTP 400):
+      // buscamos ontem, hoje, amanhã e depois de amanhã em paralelo, dia a dia.
+      const dayQueries = [
+        { ymd: dPrev.yyyymmdd, prefix: "dm1", bucket: "month" },
+        { ymd: d0.yyyymmdd, prefix: "d0", bucket: "today" },
+        { ymd: d1.yyyymmdd, prefix: "d1", bucket: "tomorrow" },
+        { ymd: d2.yyyymmdd, prefix: "d2", bucket: "month" }
+      ];
+      if (typeof selectedMonthDayIso === "string" && /^\d{4}-\d{2}-\d{2}$/.test(selectedMonthDayIso)) {
+        const selYmd = selectedMonthDayIso.replace(/-/g, "");
+        if (!dayQueries.some(q => q.ymd === selYmd)) {
+          dayQueries.push({ ymd: selYmd, prefix: "dsel", bucket: "month" });
+        }
+      }
+      const results = await Promise.allSettled(
+        dayQueries.map(q => fetchFreshJson(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${q.ymd}`))
+      );
+      results.forEach((r, idx) => {
+        if (r.status === "fulfilled" && r.value) {
+          const q = dayQueries[idx];
+          (r.value.events || []).forEach(ev => {
             if (!seen.has(ev.id)) {
               seen.add(ev.id);
-              combined.push(parseEspnEventToGame(ev, "rng", "month"));
+              combined.push(parseEspnEventToGame(ev, q.prefix, q.bucket));
             }
           });
-          rangeOk = true;
         }
-      } catch (_) {}
-
-      if (!rangeOk) {
-        const dayQueries = [
-          { ymd: dPrev.yyyymmdd, prefix: "dm1", bucket: "month" },
-          { ymd: d0.yyyymmdd, prefix: "d0", bucket: "today" },
-          { ymd: d1.yyyymmdd, prefix: "d1", bucket: "tomorrow" }
-        ];
-        if (typeof selectedMonthDayIso === "string" && /^\d{4}-\d{2}-\d{2}$/.test(selectedMonthDayIso)) {
-          const selYmd = selectedMonthDayIso.replace(/-/g, "");
-          if (!dayQueries.some(q => q.ymd === selYmd)) {
-            dayQueries.push({ ymd: selYmd, prefix: "dsel", bucket: "month" });
-          }
-        }
-        const results = await Promise.allSettled(
-          dayQueries.map(q => fetchFreshJson(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${q.ymd}`))
-        );
-        results.forEach((r, idx) => {
-          if (r.status === "fulfilled" && r.value) {
-            const q = dayQueries[idx];
-            (r.value.events || []).forEach(ev => {
-              if (!seen.has(ev.id)) {
-                seen.add(ev.id);
-                combined.push(parseEspnEventToGame(ev, q.prefix, q.bucket));
-              }
-            });
-          }
-        });
-      }
+      });
 
       if (combined.length > 0) {
         const byEvId = new Map();
@@ -7631,7 +7571,7 @@
               ${pic ? `<img src="${pic}" alt="${ini}" onerror="this.remove();this.parentElement.textContent='${ini}';" loading="lazy" decoding="async" />` : ini}
             </div>
             <div style="min-width:0; flex:1;">
-              <div style="font-size:15px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name}</div>
+              <div style="font-size:15px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${__escHtml(p.name)}</div>
               <div style="font-size:11px; color:var(--muted); display:flex; align-items:center; gap:4px; margin-top:2px;">
                 ${tmLogo ? `<img style="width:14px;height:14px;object-fit:contain;" src="${tmLogo}" alt="" loading="lazy" decoding="async" />` : ''}
                 <span>${tm?.name || p.team} • ${p.pos || '-'}</span>
@@ -8118,11 +8058,14 @@
 
   function __openTrendsFilterModal() {
     __syncTrendsFilterUi();
-    $("trendsFilterModal")?.classList.add("open");
+    const modal = $("trendsFilterModal");
+    modal?.classList.add("open");
+    if (modal) __ssFocusModal(modal, "#btnCloseTrendsFilters");
   }
 
   function __closeTrendsFilterModal() {
     $("trendsFilterModal")?.classList.remove("open");
+    __ssRestoreFocusAfterModal();
   }
 
   function __clearAllTrendsFilters() {
@@ -8148,6 +8091,12 @@
       });
     } else if (typeof __syncTrendsFilterUi === "function") {
       __syncTrendsFilterUi(__trCurrentCards.length);
+    }
+
+    // trends.json só é baixado quando a aba Tendências é aberta. Quando o arquivo
+    // carrega, ele marca __trLastAutoSyncTs e evita o sync pesado direto na ESPN.
+    if (!__preloadedTrendsLoaded) {
+      await __ensurePreloadedTrendsLoaded();
     }
 
     const now = Date.now();
@@ -10465,6 +10414,7 @@
     const m = $("matchDetailModal");
     if (m) m.classList.remove("open");
     unlockBodyScrollForModal();
+    __ssRestoreFocusAfterModal();
   }
 
   // ===== CRUZAMENTO DE DESFALQUES (OUT) × TITULARES SAUDÁVEIS =====
@@ -11904,6 +11854,7 @@
     if (modal && !modal.classList.contains("open")) {
       modal.classList.add("open");
       lockBodyScrollForModal();
+      __ssFocusModal(modal, "#btnCloseMatchModal");
     }
     if ($("mdSyncHint")) {
       $("mdSyncHint").textContent = wasAlreadyOpen ? "Atualizando..." : "Carregando...";
@@ -12313,10 +12264,10 @@
 
   (async () => {
     loadOfficialTrackingJson();
-    // [1] Carrega schedule.json e trends.json pré-gerados pelo GitHub Actions + jogos ao vivo em paralelo
+    // [1] Carrega schedule.json pré-gerado + jogos ao vivo em paralelo.
+    // trends.json (~1,6 MB) fica para quando a aba Tendências (ou Jogador) for aberta.
     const [schedOk] = await Promise.all([
       loadPreloadedScheduleJson(),
-      loadPreloadedTrendsJson(),
       syncEspnGames(true)
     ]);
     __lastAutoSyncTs = Date.now();
@@ -12504,14 +12455,11 @@
   }
 
   async function __fetchJsonCleanNoBust(url, timeoutMs = 6500) {
-    const proxyUrl = __toSameOriginApiProxy(url);
-    const tryList = proxyUrl ? [url, proxyUrl] : [url];
-    for (const u of tryList) {
-      try {
-        return await __fetchJsonWithTimeout(u, timeoutMs, false);
-      } catch (_) {}
+    try {
+      return await __fetchJsonWithTimeout(__toEspnCorsHost(url), timeoutMs, false);
+    } catch (_) {
+      return null;
     }
-    return null;
   }
 
   async function __searchEspnAthleteForAnalyze(queryName) {
@@ -15408,6 +15356,7 @@
 
   function __scCloseModal() {
     $("shareCardModal")?.classList.remove("open");
+    __ssRestoreFocusAfterModal();
   }
 
   function __scLoadCorsImage(url, timeoutMs = 2400) {
@@ -16515,6 +16464,7 @@
   function __lpCloseModal() {
     __lpSheetState.open = false;
     $("livePlayerSheetModal")?.classList.remove("open");
+    __ssRestoreFocusAfterModal();
   }
 
   function __openLivePlayerSheet(playersList, index, teamAbbr) {
@@ -17171,6 +17121,7 @@
     const closeGs = () => {
       modal.classList.remove("open");
       input.blur();
+      __ssRestoreFocusAfterModal();
     };
 
     const jumpToMainTab = (tabId) => {
@@ -17204,11 +17155,11 @@
       if (matchedTeams.length) {
         out += `<div class="gs-sec-lbl">Times NBA</div>`;
         out += matchedTeams.map(t => `
-          <button type="button" class="gs-item" data-gs-team="${t.abbr}">
-            <img class="gs-item-img is-team" src="${getTeamLogoUrl(t)}" alt="${t.abbr}" />
+          <button type="button" class="gs-item" data-gs-team="${__escHtml(t.abbr)}">
+            <img class="gs-item-img is-team" src="${__escHtml(getTeamLogoUrl(t))}" alt="${__escHtml(t.abbr)}" />
             <div class="gs-item-main">
-              <div class="gs-item-title">${t.name}</div>
-              <div class="gs-item-sub">Abrir página do time • ${t.abbr}</div>
+              <div class="gs-item-title">${__escHtml(t.name)}</div>
+              <div class="gs-item-sub">Abrir página do time • ${__escHtml(t.abbr)}</div>
             </div>
             <span class="gs-item-tag">TIME</span>
           </button>
@@ -17221,10 +17172,10 @@
           const pic = getPlayerHeadshotUrl(p.id, p.headshot);
           return `
             <button type="button" class="gs-item" data-gs-player="${encodeURIComponent(p.name)}">
-              ${pic ? `<img class="gs-item-img" src="${pic}" alt="" onerror="this.style.display='none'" />` : `<div class="gs-item-img"></div>`}
+              ${pic ? `<img class="gs-item-img" src="${__escHtml(pic)}" alt="" onerror="this.style.display='none'" />` : `<div class="gs-item-img"></div>`}
               <div class="gs-item-main">
-                <div class="gs-item-title">${p.name}</div>
-                <div class="gs-item-sub">${p.team || "NBA"}${p.pos ? ` • ${p.pos}` : ""}</div>
+                <div class="gs-item-title">${__escHtml(p.name)}</div>
+                <div class="gs-item-sub">${__escHtml(p.team || "NBA")}${p.pos ? ` • ${__escHtml(p.pos)}` : ""}</div>
               </div>
               <span class="gs-item-tag">GRÁFICO</span>
             </button>
@@ -17233,7 +17184,7 @@
       }
 
       if (!out) {
-        out = `<div class="empty-state" style="padding:18px 10px;">Nenhum jogador ou time encontrado para "${rawQuery}".</div>`;
+        out = `<div class="empty-state" style="padding:18px 10px;">Nenhum jogador ou time encontrado para "${__escHtml(rawQuery)}".</div>`;
       }
       resultsEl.innerHTML = out;
 
@@ -17355,6 +17306,42 @@
       showNetBanner("offline", "Sem conexão • exibindo dados em cache", 0);
     }
   }
+
+  // 4) Teclado: Escape fecha os modais principais e Tab fica preso dentro do modal aberto
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if ($("trendsFilterModal")?.classList.contains("open")) { __closeTrendsFilterModal(); return; }
+      if ($("newsReaderModal")?.classList.contains("open")) { __closeNewsReader(); return; }
+      if ($("matchDetailModal")?.classList.contains("open")) { closeMatchModal(); return; }
+    }
+    if (e.key !== "Tab") return;
+    const openModal = __SS_MODAL_IDS.map(id => $(id)).find(el => el && el.classList.contains("open"));
+    if (!openModal) return;
+    const focusables = Array.from(openModal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+      .filter(el => el.offsetParent !== null || el === document.activeElement);
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && (document.activeElement === first || !openModal.contains(document.activeElement))) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (document.activeElement === last || !openModal.contains(document.activeElement))) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
+
+  // 5) Atalhos do manifest (?tab=games|player|teams|trends|tickets) abrem a aba correspondente
+  (function __applyDeepLinkTab() {
+    try {
+      const want = String(new URLSearchParams(location.search).get("tab") || "").toLowerCase();
+      const allowed = { games: "tab-games", player: "tab-player", teams: "tab-teams", trends: "tab-trends", tickets: "tab-tickets" };
+      const tabId = allowed[want];
+      if (!tabId) return;
+      const navBtn = document.querySelector(`.nav-btn[data-tab="${tabId}"]`);
+      if (navBtn && !navBtn.classList.contains("active")) setTimeout(() => navBtn.click(), 0);
+    } catch (_) {}
+  })();
 
   const __bootV83 = () => {
     __initGlobalSearchV83();
