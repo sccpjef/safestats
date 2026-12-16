@@ -1,0 +1,8 @@
+.github
+tools
+tests
+*.py
+*.md
+*.bat
+*.ps1
+wrangler.jsonc
