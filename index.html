@@ -22,14 +22,14 @@
   <meta name="twitter:description" content="Estatísticas da NBA, tendências de jogadores, lesões e bilhetes em um só lugar." />
   <link rel="preconnect" href="https://a.espncdn.com" crossorigin />
   <link rel="dns-prefetch" href="https://a.espncdn.com" />
-  <meta name="safestats-version" content="99" />
+  <meta name="safestats-version" content="100" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <script>
     (function () {
       var verMeta = document.querySelector('meta[name="safestats-version"]');
-      var CUR_VER = (verMeta && verMeta.getAttribute("content")) || "99";
+      var CUR_VER = (verMeta && verMeta.getAttribute("content")) || "100";
       var lastCheck = 0;
       var pendingVer = "";
       var bar = null;
@@ -84,7 +84,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="preload" href="./fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="./styles.min.css?v=99" />
+  <link rel="stylesheet" href="./styles.min.css?v=100" />
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Pular para o conteúdo</a>
@@ -371,7 +371,7 @@
                 </div>
                 <div class="sh-cp-meta" id="spMeta">Milwaukee Bucks • SG</div>
                 <div class="sh-cp-status-row" id="shChartStatusRow">
-                  <button type="button" class="sh-cp-status-pill is-active" id="shChartStatusPill" title="Ver detalhes do status">● ATIVO</button>
+                  <button type="button" class="sh-cp-status-pill is-active" id="shChartStatusPill" title="Ver detalhes do status"><span class="sh-st-dot" aria-hidden="true"></span><span>ATIVO</span></button>
                 </div>
               </div>
             </div>
@@ -396,7 +396,7 @@
             <div class="sh-pm-col">
               <span class="sh-pm-lbl">ACERTO</span>
               <div class="sh-pm-val">
-                <span class="sh-pm-tri" id="shProHitTri">▲</span>
+                <span class="sh-pm-tri" id="shProHitTri" aria-hidden="true"></span>
                 <span id="shProHitPct">0%</span>
                 <span class="sh-pm-sub" id="shProHitFrac">0/0</span>
               </div>
@@ -404,7 +404,7 @@
             <div class="sh-pm-col">
               <span class="sh-pm-lbl">MÉDIA</span>
               <div class="sh-pm-val">
-                <span class="sh-pm-tri">▲</span>
+                <span class="sh-pm-tri" aria-hidden="true"></span>
                 <span id="shProAvgVal">0.0</span>
               </div>
             </div>
@@ -874,8 +874,8 @@
       <div class="an-upload-collapsed-info">
         <img id="anCollapsedThumb" class="an-upload-collapsed-thumb" style="display:none;" alt="" />
         <div style="min-width:0;">
-          <div style="font-size:12.5px; font-weight:900; color:#FFFFFF;" id="anCollapsedTitle">Print analisado ✓</div>
-          <div style="font-size:10.5px; color:var(--muted);" id="anCollapsedSub">Toque ao lado para enviar outro bilhete</div>
+          <div style="font-size:13px; font-weight:900; color:#FFFFFF; display:flex; align-items:center; gap:5px;" id="anCollapsedTitle"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span id="anCollapsedTitleText">Print analisado</span></div>
+          <div style="font-size:11px; color:var(--muted);" id="anCollapsedSub">Toque ao lado para enviar outro bilhete</div>
         </div>
       </div>
       <button type="button" class="btn-sm" id="anExpandUploadBtn" style="border-color:rgba(16,185,129,0.45); color:#34D399; white-space:nowrap;">+ Novo Print</button>
@@ -908,11 +908,11 @@
         </button>
         <button type="button" class="an-fmt-btn" id="anFmt1Btn" data-anfmt="fmt1">
           <span>Formato 1</span>
-          <small>Jog → Mercado</small>
+          <small>Jog <svg class="ico ico-xs" viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg> Mercado</small>
         </button>
         <button type="button" class="an-fmt-btn" id="anFmt2Btn" data-anfmt="fmt2">
           <span>Formato 2</span>
-          <small>Mercado → Jog</small>
+          <small>Mercado <svg class="ico ico-xs" viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg> Jog</small>
         </button>
       </div>
 
@@ -920,15 +920,15 @@
       <div class="an-key-box" id="anAiKeyBox">
         <div class="an-key-collapsed" id="anKeyCollapsedBar" style="display:none;">
           <span class="an-key-status-pill">
-            <span>IA conectada ✓</span>
+            <span>IA conectada <svg class="ico ico-xs" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>
             <small id="anKeyMaskLbl"></small>
           </span>
-          <button type="button" class="an-key-edit-btn" id="anToggleKeyEditBtn">⚙ Alterar chave</button>
+          <button type="button" class="an-key-edit-btn" id="anToggleKeyEditBtn"><svg class="ico ico-xs" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Alterar chave</button>
         </div>
         <div id="anKeyEditorWrap">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
             <span style="font-size:11px; font-weight:800; color:var(--text);">Chave Gemini API (salva só no aparelho)</span>
-            <span style="font-size:10.5px; color:var(--green); font-weight:700;" id="anKeySavedLbl"></span>
+            <span style="font-size:11px; color:var(--green); font-weight:700;" id="anKeySavedLbl"></span>
           </div>
           <div class="an-key-row">
             <input type="password" id="anGeminiKeyInput" class="an-key-input" placeholder="Cole sua chave AQ.... ou AIza... (Google AI Studio)" />
@@ -968,7 +968,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
         <span>Analisar Bilhete Agora</span>
       </button>
-      <div id="anProgressMsg" style="font-size:11.5px; color:var(--muted); margin-top:8px; text-align:center; display:none;"></div>
+      <div id="anProgressMsg" style="font-size:12px; color:var(--muted); margin-top:8px; text-align:center; display:none;"></div>
     </div>
 
     <div id="anEditorCard" class="card" style="display:none;">
@@ -1001,7 +1001,7 @@
           <div class="odds-modal-title" id="shareCardTitle">Card do Jogador</div>
           <div style="font-size:11px; color:var(--muted); margin-top:2px;" id="shareCardSub">Pronto para salvar ou compartilhar no WhatsApp</div>
         </div>
-        <button type="button" class="an-btn-sec" id="shareCardCloseBtn">✕</button>
+        <button type="button" class="an-btn-sec" id="shareCardCloseBtn" aria-label="Fechar" title="Fechar"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
 
       <div class="sc-preview-wrap" id="shareCardPreviewWrap">
@@ -1045,14 +1045,14 @@
             <button type="button" class="tr-fs-toggle-card active" id="trTodayOnlyBtn">
               <div class="tr-fs-tg-top">
                 <span class="tr-fs-tg-title">Jogos de Hoje</span>
-                <span class="tr-fs-tg-dot">✓</span>
+                <span class="tr-fs-tg-dot" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
               </div>
               <span class="tr-fs-tg-sub">Somente times em quadra hoje</span>
             </button>
             <button type="button" class="tr-fs-toggle-card active" id="trOutBoostBtn">
               <div class="tr-fs-tg-top">
                 <span class="tr-fs-tg-title">Com Desfalque</span>
-                <span class="tr-fs-tg-dot">✓</span>
+                <span class="tr-fs-tg-dot" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
               </div>
               <span class="tr-fs-tg-sub">Times com baixas confirmadas (OUT)</span>
             </button>
@@ -1127,11 +1127,11 @@
   </div>
 
 
-<script src="./app.min.js?v=99" defer></script>
+<script src="./app.min.js?v=100" defer></script>
 
   <!-- Modal / Tela de Detalhes do Jogo (Placar, Tempo & Box Score em Tempo Real) -->
 
-<button type="button" class="btn-scroll-top" id="btnScrollTop" title="Voltar ao topo" aria-label="Voltar ao topo">↑</button>
+<button type="button" class="btn-scroll-top" id="btnScrollTop" title="Voltar ao topo" aria-label="Voltar ao topo"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg></button>
 
 
   <div class="md-modal-backdrop" id="matchDetailModal" role="dialog" aria-modal="true" aria-label="Detalhes do jogo">

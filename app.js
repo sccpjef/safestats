@@ -99,9 +99,67 @@
     calendar:`<svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
     trash:   `<svg class="ico ico-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>`,
     camera:  `<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`,
-    dot:     `<span style="width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block;"></span>`,
-    ball:    `<svg class="ss-ball-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.6" fill="#FB923C"/><g fill="none" stroke="#7C2D12" stroke-width="1.35" stroke-linecap="round" opacity=".9"><circle cx="12" cy="12" r="9.6"/><path d="M2.6 12h18.8"/><path d="M5.3 5.2c3.15 3.7 3.15 9.9 0 13.6"/><path d="M18.7 5.2c-3.15 3.7-3.15 9.9 0 13.6"/></g></svg>`
+    dot:     `<span class="ss-dot-inline" aria-hidden="true"></span>`,
+    ball:    `<svg class="ss-ball-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.6" fill="#FB923C"/><g fill="none" stroke="#7C2D12" stroke-width="1.35" stroke-linecap="round" opacity=".9"><circle cx="12" cy="12" r="9.6"/><path d="M2.6 12h18.8"/><path d="M5.3 5.2c3.15 3.7 3.15 9.9 0 13.6"/><path d="M18.7 5.2c-3.15 3.7-3.15 9.9 0 13.6"/></g></svg>`,
+    star:    `<svg class="ico ico-sm ico-fill" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
+    arrowRight: `<svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`,
+    arrowLeft:  `<svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>`,
+    arrowUpRight: `<svg class="ico ico-xs" viewBox="0 0 24 24" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>`,
+    chevronDown: `<svg class="ico ico-xs" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>`,
+    gear:    `<svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+    verified: `<svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 2.1 3.2-.3 1 3.1 2.8 1.6-1 3.1 1 3.1-2.8 1.6-1 3.1-3.2-.3L12 22l-2.4-2.1-3.2.3-1-3.1L2.6 15.5l1-3.1-1-3.1 2.8-1.6 1-3.1 3.2.3L12 2z"/><polyline points="8.5 12.5 11 15 15.5 9.5"/></svg>`,
+    external: `<svg class="ico ico-xs" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`,
+    inbox:   `<svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>`,
+    chart:   `<svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>`,
+    users:   `<svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`
   };
+
+  function __ssState(opts = {}) {
+    const kind = opts.kind === "error" ? "error" : "empty";
+    const icon = ICO[opts.icon] || (kind === "error" ? ICO.alert : ICO.search);
+    const cls = ["ss-state", `ss-state-${kind}`, opts.compact ? "ss-state-compact" : "", opts.className || ""].filter(Boolean).join(" ");
+    const title = opts.title ? `<div class="ss-state-title">${__escHtml(opts.title)}</div>` : "";
+    const text = opts.textHtml
+      ? `<div class="ss-state-text">${opts.textHtml}</div>`
+      : (opts.text ? `<div class="ss-state-text">${__escHtml(opts.text)}</div>` : "");
+    const actionAttr = opts.action
+      ? `data-ss-action="${__escHtml(opts.action)}"`
+      : (opts.actionAttrs || "");
+    const action = opts.actionLabel
+      ? `<button type="button" class="ss-state-action" ${actionAttr}>${__escHtml(opts.actionLabel)}</button>`
+      : "";
+    return `<div class="${cls}" role="${kind === "error" ? "alert" : "status"}"><span class="ss-state-ico" aria-hidden="true">${icon}</span>${title}${text}${action}</div>`;
+  }
+
+  function __tkStatusDotHtml(kind, title = "") {
+    const t = title ? ` title="${__escHtml(title)}"` : "";
+    if (kind === "green") return `<span class="tk-leg-status-dot green"${t}>${ICO.check}</span>`;
+    if (kind === "red") return `<span class="tk-leg-status-dot red"${t}>${ICO.x}</span>`;
+    if (kind === "live") return `<span class="tk-leg-status-dot live"${t}><span class="ss-dot-inline"></span></span>`;
+    return `<span class="tk-leg-status-dot pre"${t}>${ICO.clock}</span>`;
+  }
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest("[data-ss-action]") : null;
+    if (!btn) return;
+    const action = btn.getAttribute("data-ss-action");
+    const targetSel = {
+      "refresh-all": "#btnRefreshAll",
+      "refresh-news": "#btnRefreshNews",
+      "refresh-games": "#btnRefreshGames",
+      "refresh-trends": "#btnSyncTrends",
+      "refresh-player": "#btnRefreshPlayer",
+      "refresh-team": "#tmRefreshBtn",
+      "clear-trends": "#btnClearTrendsFilters",
+      "clear-tm-search": "#tmClearSearch",
+      "nw-inj-all": '#nwInjScopeSeg [data-nws="all"]',
+      "nw-inj-status-all": '#nwInjStSeg [data-nwst="all"]'
+    }[action];
+    if (targetSel) {
+      const target = document.querySelector(targetSel);
+      if (target) target.click();
+    }
+  });
 
   function getPlayerHeadshotUrl(id, existingUrl) {
     if (existingUrl && existingUrl.startsWith("http")) return existingUrl;
@@ -496,10 +554,10 @@
     pf:           { label: "Faltas", short: "PF" },
     pot_ast:      { label: "Assistências potenciais", short: "POT AST" },
     reb_chances:  { label: "Chances de rebotes", short: "REB CH" },
-    guard_pts:    { label: "Pontos cedidos para Guard", short: "PTS→G", isGuardAllow: true, allowMetric: "pts" },
-    guard_ast:    { label: "Assistências cedidas para Guard", short: "AST→G", isGuardAllow: true, allowMetric: "ast" },
-    guard_reb:    { label: "Rebotes cedidos para Guard", short: "REB→G", isGuardAllow: true, allowMetric: "reb" },
-    guard_pra:    { label: "Pts+Reb+Ast cedidos para Guard", short: "PRA→G", isGuardAllow: true, allowMetric: "pra" }
+    guard_pts:    { label: "Pontos cedidos para Guard", short: "PTS p/ G", isGuardAllow: true, allowMetric: "pts" },
+    guard_ast:    { label: "Assistências cedidas para Guard", short: "AST p/ G", isGuardAllow: true, allowMetric: "ast" },
+    guard_reb:    { label: "Rebotes cedidos para Guard", short: "REB p/ G", isGuardAllow: true, allowMetric: "reb" },
+    guard_pra:    { label: "Pts+Reb+Ast cedidos para Guard", short: "PRA p/ G", isGuardAllow: true, allowMetric: "pra" }
   };
 
   // ===== UTILS =====
@@ -1716,7 +1774,7 @@
             <span class="nw-x-mini-av" aria-hidden="true">${__NW_X_SVG}</span>
             <div class="nw-x-handle-wrap">
               <span class="nw-x-name">Underdog NBA</span>
-              <span class="nw-x-verified" aria-hidden="true">✓</span>
+              <span class="nw-x-verified" aria-hidden="true">${ICO.verified}</span>
               <span class="nw-x-handle">@UnderdogNBA</span>
               ${ago ? `<span class="nw-x-dot-sep">·</span><span class="nw-x-time">${ago}</span>` : ""}
             </div>
@@ -1771,8 +1829,8 @@
     const hasLink = Boolean(art.url && /^https?:\/\//i.test(art.url));
     const canToggleOrig = !art.isNativePt && (art.isTweet || __nwLooksEnglish(art.headline) || __nwLooksEnglish(art.description));
     const extLbl = art.isTweet
-      ? (art.url.includes("bsky.app") ? "Ver post original ↗" : "Abrir no X ↗")
-      : "Ler matéria completa ↗";
+      ? (art.url.includes("bsky.app") ? `Ver post original ${ICO.arrowUpRight}` : `Abrir no X ${ICO.arrowUpRight}`)
+      : `Ler matéria completa ${ICO.arrowUpRight}`;
     foot.innerHTML = `
       ${canToggleOrig ? `<button type="button" class="tr-fs-reset-btn" id="btnNwReaderOrig" style="flex:0 0 auto; padding:11px 13px;">${__nwReaderShowOrig ? "Português" : "Original (EN)"}</button>` : ""}
       ${hasLink ? `<a class="nw-reader-ext-btn" href="${__nwEscapeHtml(art.url)}" target="_blank" rel="noopener noreferrer">${extLbl}</a>` : `<button type="button" class="tr-fs-apply-btn" id="btnNwReaderOk">Fechar</button>`}
@@ -1846,18 +1904,24 @@
           <div class="nw-x-profile-left">
             <div class="nw-x-av" aria-hidden="true">${__NW_X_SVG}</div>
             <div style="min-width:0;">
-              <div class="nw-x-pname"><span>Underdog NBA</span><span class="nw-x-verified">✓</span></div>
+              <div class="nw-x-pname"><span>Underdog NBA</span><span class="nw-x-verified" aria-hidden="true">${ICO.verified}</span></div>
               <div class="nw-x-psub">@UnderdogNBA • Últimas 24h em PT-BR</div>
             </div>
           </div>
-          <a class="nw-x-ext-pill" href="https://x.com/UnderdogNBA" target="_blank" rel="noopener noreferrer">Abrir no X ↗</a>
+          <a class="nw-x-ext-pill" href="https://x.com/UnderdogNBA" target="_blank" rel="noopener noreferrer">Abrir no X ${ICO.arrowUpRight}</a>
         </div>
       `;
 
       if (!freshTweets.length) {
         box.innerHTML = profileBar + (__nwLoading
           ? __ssSkeleton("list", "Buscando tweets das últimas 24h do @UnderdogNBA...")
-          : `<div class="card empty-state" style="padding:20px 14px;">Nenhum tweet do @UnderdogNBA nas últimas 24 horas (ou aguardando conexão). Toque no ícone acima para atualizar.</div>`);
+          : `<div class="card">${__ssState({
+              icon: "inbox",
+              title: "Sem tweets por agora",
+              text: "Nenhum tweet do @UnderdogNBA nas últimas 24 horas (ou aguardando conexão).",
+              action: "refresh-news",
+              actionLabel: "Atualizar"
+            })}</div>`);
         return;
       }
 
@@ -1890,7 +1954,14 @@
       `;
 
       if (!injItems.length) {
-        box.innerHTML = scopeToolbar + `<div class="card empty-state" style="padding:20px 14px;">Nenhuma lesão encontrada para este filtro. Tente alternar para <strong>Toda NBA</strong>.</div>`;
+        const injStateAction = __nwInjStatusFilter !== "all"
+          ? { action: "nw-inj-status-all", actionLabel: "Ver todos os status" }
+          : (__nwInjScope !== "all" ? { action: "nw-inj-all", actionLabel: "Ver Toda NBA" } : {});
+        box.innerHTML = scopeToolbar + `<div class="card">${__ssState(Object.assign({
+          icon: "shield",
+          title: "Nenhuma lesão encontrada",
+          text: "Nenhum atleta corresponde aos filtros atuais. Ajuste o status ou amplie para Toda NBA."
+        }, injStateAction))}</div>`;
       } else {
         const listHtml = injItems.slice(0, 80).map((it, idx) => {
           const pic = getPlayerHeadshotUrl(it.athleteId, it.headshot);
@@ -1990,7 +2061,13 @@
     }
 
     if (!combinedFeed.length) {
-      outHtml += `<div class="card empty-state" style="padding:22px 14px;">Nenhuma notícia disponível nesta categoria agora. Toque no ícone acima para sincronizar.</div>`;
+      outHtml += `<div class="card">${__ssState({
+        icon: "inbox",
+        title: "Nenhuma notícia nesta categoria",
+        text: "Não encontramos matérias ou alertas para este filtro agora. Sincronize para buscar novamente.",
+        action: "refresh-news",
+        actionLabel: "Sincronizar notícias"
+      })}</div>`;
       box.innerHTML = outHtml;
     } else {
       let startIdx = 0;
@@ -2553,7 +2630,12 @@
     const box = $("autocompleteList");
     if (!box) return;
     if (!list.length && !loading) {
-      box.innerHTML = `<div class="ac-item"><span class="ac-meta">Nenhum jogador encontrado. Tente o sobrenome em inglês.</span></div>`;
+      box.innerHTML = `<div class="ac-item ac-empty">${__ssState({
+        icon: "search",
+        title: "Nenhum jogador encontrado",
+        text: "Tente buscar pelo sobrenome em inglês.",
+        compact: true
+      })}</div>`;
       box.classList.add("open");
       return;
     }
@@ -3360,7 +3442,12 @@
             <span style="font-size:11px; color:var(--muted); font-weight:800; font-variant-numeric:tabular-nums; flex-shrink:0;">${it.periodLbl} • ${it.clock || "--:--"}</span>
           </div>
         `).join("")
-      : `<div style="font-size:11.5px; color:var(--muted); padding:4px 0;">Nenhum pedido de tempo registrado ainda nesta partida.</div>`;
+      : __ssState({
+          icon: "clock",
+          title: "Nenhum pedido de tempo",
+          text: "Nenhum pedido de tempo registrado ainda nesta partida.",
+          compact: true
+        });
 
     return `
       <div class="card" style="margin-bottom:10px;">
@@ -3517,7 +3604,7 @@
     __syncTeamFavButton(teamObj);
     __renderFavTeamsStrip();
     if (typeof __renderTeamsGrid === "function") __renderTeamsGrid();
-    showToast(added ? `★ ${teamObj.name} nos favoritos` : `${teamObj.name} removido dos favoritos`);
+    showToast(added ? `${teamObj.name} adicionado aos favoritos` : `${teamObj.name} removido dos favoritos`);
     return added;
   }
 
@@ -3543,7 +3630,7 @@
     box.innerHTML = `
       <div class="fav-strip-card">
         <div class="fav-strip-hdr">
-          <span>★ Times Favoritos</span>
+          <span>${ICO.star} Times Favoritos</span>
           <span>${teamObjs.length}</span>
         </div>
         <div class="fav-strip-row">
@@ -3607,7 +3694,7 @@
     try { localStorage.setItem(FAV_PLAYERS_KEY, JSON.stringify(list.slice(0, 20))); } catch (_) {}
     __syncPlayerFavButtons(p);
     __renderFavPlayersStrip();
-    showToast(added ? `★ ${p.name} nos favoritos` : `${p.name} removido dos favoritos`);
+    showToast(added ? `${p.name} adicionado aos favoritos` : `${p.name} removido dos favoritos`);
     return added;
   }
 
@@ -3634,7 +3721,7 @@
     box.innerHTML = `
       <div class="fav-strip-card">
         <div class="fav-strip-hdr">
-          <span>★ Jogadores Favoritos</span>
+          <span>${ICO.star} Jogadores Favoritos</span>
           <span>${favs.length}</span>
         </div>
         <div class="fav-strip-row">
@@ -4121,9 +4208,9 @@
       const detailTxt = (p.statusDetail || "").trim();
       pillEl.className = "sh-cp-status-pill " + (isOut ? "is-out" : (isDoubt ? "is-doubt" : "is-active"));
       if (isOut) {
-        pillEl.innerHTML = `<span class="sh-st-dot"></span><span>FORA / OUT</span>${detailTxt ? '<span class="sh-st-caret">▾</span>' : ''}`;
+        pillEl.innerHTML = `<span class="sh-st-dot"></span><span>FORA / OUT</span>${detailTxt ? `<span class="sh-st-caret">${ICO.chevronDown}</span>` : ''}`;
       } else if (isDoubt) {
-        pillEl.innerHTML = `<span class="sh-st-dot"></span><span>DÚVIDA</span>${detailTxt ? '<span class="sh-st-caret">▾</span>' : ''}`;
+        pillEl.innerHTML = `<span class="sh-st-dot"></span><span>DÚVIDA</span>${detailTxt ? `<span class="sh-st-caret">${ICO.chevronDown}</span>` : ''}`;
       } else {
         pillEl.innerHTML = `<span class="sh-st-dot"></span><span>ATIVO</span>`;
       }
@@ -4373,7 +4460,7 @@
     const hit = isDD ? v === 1 : v > currentLine;
     const diff = isDD ? "" : (v - currentLine);
     const binName = currentStat === "td" ? "Triplo-Duplo" : "Duplo-Duplo";
-    const diffTxt = isDD ? (hit ? `${binName} ✓` : `Sem ${binName}`) : `${diff >= 0 ? '+' : ''}${diff.toFixed(1)} vs linha`;
+    const diffTxt = isDD ? (hit ? `${binName} ${ICO.check}` : `Sem ${binName}`) : `${diff >= 0 ? '+' : ''}${diff.toFixed(1)} vs linha`;
     const oppAbbr = (g.opp || "").replace(/^vs\s+/i, "").replace(/^@\s+/i, "").trim();
     const oppLogo = getTeamLogoUrl(oppAbbr);
     const twoM = Math.max(0, (g.fgm || 0) - (g.tpm || 0));
@@ -4392,7 +4479,7 @@
             </div>
           </div>
         </div>
-        <button class="btn-sm" id="btnCloseGd" style="padding:4px 8px;">✕</button>
+        <button class="btn-sm" id="btnCloseGd" style="padding:4px 8px;" aria-label="Fechar detalhes">${ICO.x}</button>
       </div>
       <div class="sh-gd-grid">
         <div class="sh-gd-cell"><strong>${g.pts}</strong><span>PTS</span></div>
@@ -4722,7 +4809,12 @@
     if (activeSeries.loading) {
       chartBodyHtml = __ssSkeleton("bars", "Carregando jogos do adversário...");
     } else if (!activeSeries.rows.length) {
-      chartBodyHtml = '<div style="height:120px; display:flex; align-items:center; justify-content:center; font-size:12px; color:#9CA3AF;">Sem jogos nesse filtro.</div>';
+      chartBodyHtml = __ssState({
+        icon: "chart",
+        title: "Sem jogos nesse filtro",
+        text: "Ajuste a janela ou o local dos jogos para ver o desempenho contra este adversário.",
+        compact: true
+      });
     } else {
       const readyVals = activeSeries.rows.filter(r => r.isReady).map(r => r.val);
       const maxV = Math.max(...readyVals, 1);
@@ -4797,7 +4889,12 @@
     if ($("lgMinItem")) $("lgMinItem").style.display = showChartMinutes ? "inline-flex" : "none";
 
     if (!games.length) {
-      inner.innerHTML = `<div class="empty-state" style="width:100%;">Sem jogos para este filtro.</div>`;
+      inner.innerHTML = __ssState({
+        icon: "chart",
+        title: "Sem jogos para este filtro",
+        text: "Ajuste a janela, o local ou o adversário para montar o gráfico.",
+        compact: true
+      });
       detailBox.classList.remove("show");
       return;
     }
@@ -5170,7 +5267,7 @@
           <div class="sh-pot-subbar">
             <span class="sh-pot-subbar-lbl">Assistências • Filtro de lances criados${hasOfficialTrackingForCurrentPlayer() ? ' <span style="color:#34D399;">(Tracking oficial)</span>' : ''}:</span>
             <button type="button" class="sh-pot-toggle-btn ${isPotActive ? 'is-on' : ''}" id="btnTogglePotAst">
-              <span>${isPotActive ? '✓' : '+'}</span>
+              <span>${isPotActive ? ICO.check : '+'}</span>
               <span>Assistências potenciais ${isPotActive ? '(Ativado)' : '(Desativado)'}</span>
             </button>
           </div>
@@ -5189,7 +5286,7 @@
           <div class="sh-pot-subbar">
             <span class="sh-pot-subbar-lbl">Rebotes • Filtro de disputas de rebote${hasOfficialTrackingForCurrentPlayer() ? ' <span style="color:#34D399;">(Tracking oficial)</span>' : ''}:</span>
             <button type="button" class="sh-pot-toggle-btn ${isPotActive ? 'is-on' : ''}" id="btnToggleRebCh">
-              <span>${isPotActive ? '✓' : '+'}</span>
+              <span>${isPotActive ? ICO.check : '+'}</span>
               <span>Chances de rebotes ${isPotActive ? '(Ativado)' : '(Desativado)'}</span>
             </button>
           </div>
@@ -5323,7 +5420,12 @@
 
     // Table
     if (!games.length) {
-      $("gamelogBody").innerHTML = `<tr><td colspan="11" style="color:var(--muted); padding:16px;">Nenhum jogo neste filtro.</td></tr>`;
+      $("gamelogBody").innerHTML = `<tr><td colspan="11">${__ssState({
+        icon: "calendar",
+        title: "Nenhum jogo neste filtro",
+        text: "Altere a janela ou o local dos jogos para ver o histórico.",
+        compact: true
+      })}</td></tr>`;
       return;
     }
 
@@ -6366,12 +6468,12 @@
       const rowCls = status === "green" ? "is-green" : (status === "red" ? "is-red" : "");
       const progTxt = live && live.val != null ? `${live.val}/${leg.line} ${unit}` : `Linha ${leg.line} ${unit}`;
       const dotHtml = status === "green"
-        ? `<span class="tk-leg-status-dot green">✓</span>`
+        ? __tkStatusDotHtml("green")
         : status === "red"
-          ? `<span class="tk-leg-status-dot red">✕</span>`
+          ? __tkStatusDotHtml("red")
           : (live && live.state === "in")
-            ? `<span class="tk-leg-status-dot live">●</span>`
-            : `<span class="tk-leg-status-dot pre">◷</span>`;
+            ? __tkStatusDotHtml("live")
+            : __tkStatusDotHtml("pre");
       const cleanMkt = String(leg.market || "").replace(/\bPRA\b/g, "Pts+Reb+Ast");
       return `
         <div class="md-tk-leg-item ${rowCls}">
@@ -6797,7 +6899,12 @@
               isTomorrow,
               count: 0
             })}
-            <div class="empty-state" style="padding:18px 12px;">Nenhum jogo da NBA agendado para esta data.</div>
+            ${__ssState({
+              icon: "calendar",
+              title: "Sem jogos nesta data",
+              text: "Nenhum jogo da NBA está agendado para este dia.",
+              compact: true
+            })}
           </div>
         `;
       }
@@ -6879,7 +6986,14 @@
               liveCount: todayGames.filter(g => g.gameState === "in").length,
               pinnedCount: todayGames.filter(__isGamePinned).length
             })}
-            ${todayGames.length ? todayGames.map(renderGameCardHtml).join("") : `<div class="empty-state" style="padding:18px;">Nenhum jogo listado para hoje (${d0.ddmm}).</div>`}
+            ${todayGames.length ? todayGames.map(renderGameCardHtml).join("") : __ssState({
+              icon: "calendar",
+              title: "Sem jogos hoje",
+              text: `Nenhum jogo da NBA listado para hoje (${d0.ddmm}).`,
+              action: "refresh-games",
+              actionLabel: "Atualizar jogos",
+              compact: true
+            })}
           </div>
         `;
       }
@@ -6892,7 +7006,12 @@
               count: tomorrowGames.length,
               pinnedCount: tomorrowGames.filter(__isGamePinned).length
             })}
-            ${tomorrowGames.length ? tomorrowGames.map(renderGameCardHtml).join("") : `<div class="empty-state" style="padding:18px;">Sem jogos agendados pela NBA para amanhã (${d1.ddmm}).</div>`}
+            ${tomorrowGames.length ? tomorrowGames.map(renderGameCardHtml).join("") : __ssState({
+              icon: "calendar",
+              title: "Sem jogos amanhã",
+              text: `A NBA ainda não agendou jogos para amanhã (${d1.ddmm}).`,
+              compact: true
+            })}
           </div>
         `;
       }
@@ -7254,7 +7373,7 @@
     }
     btn.classList.remove("is-syncing");
     btn.classList.add("is-synced-ok");
-    if (txtEl) txtEl.textContent = "Atualizado ✓";
+    if (txtEl) txtEl.textContent = "Atualizado agora";
     setTimeout(() => {
       btn.classList.remove("is-synced-ok");
       renderGames();
@@ -7790,7 +7909,7 @@
           <span style="font-size:11px; color:var(--muted);">Bateu em <strong style="color:var(--text);">${hits} de ${total}</strong> jogos</span>
           <div style="display:flex; gap:6px;">
             <button class="btn-sm" data-tr-add="${idx}">+ Bilhete</button>
-            <button class="btn-primary" style="padding:6px 11px; font-size:12px;" data-tr-open="${idx}">Gráfico →</button>
+            <button class="btn-primary" style="padding:6px 11px; font-size:12px;" data-tr-open="${idx}">Gráfico ${ICO.arrowRight}</button>
           </div>
         </div>
       </div>
@@ -8673,7 +8792,7 @@
           <option value="under" ${lg.dir==='under'?'selected':''}>Menos -</option>
         </select>
         <input type="number" step="0.5" class="mini-inp" value="${lg.line}" data-ocr-f="line" data-i="${idx}" />
-        <button class="btn-sm" style="color:var(--red); padding:5px 8px;" data-ocr-del="${idx}">✕</button>
+        <button class="btn-sm" style="color:var(--red); padding:5px 8px;" data-ocr-del="${idx}" aria-label="Remover linha">${ICO.x}</button>
       </div>
     `).join("");
 
@@ -9007,7 +9126,7 @@
       const hhmm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
       const liveCount = events.filter(e => e.status?.type?.state === "in").length;
       const trackedPlayers = Object.keys(livePlayersMap).length;
-      $("liveBoxScoreStatus").innerHTML = `<span style="color:var(--green);">●</span> Atualizado às ${hhmm}${liveCount > 0 ? ` • ${liveCount} LIVE` : ''}`;
+      $("liveBoxScoreStatus").innerHTML = `<span class="ss-dot-inline" style="color:var(--green);"></span> Atualizado às ${hhmm}${liveCount > 0 ? ` • ${liveCount} LIVE` : ''}`;
 
       renderSavedTickets();
       if (!silent) showToast(`Placar ao vivo atualizado (${hhmm})!`);
@@ -9446,12 +9565,12 @@
           const unit = shortLabels[lg.statKey] || "PTS";
 
           const statusDotHtml = effStatus === "green"
-            ? `<span class="tk-leg-status-dot green" title="Green">✓</span>`
+            ? __tkStatusDotHtml("green", "Green")
             : effStatus === "red"
-              ? `<span class="tk-leg-status-dot red" title="Red">✕</span>`
+              ? __tkStatusDotHtml("red", "Red")
               : (live && live.state === "in")
-                ? `<span class="tk-leg-status-dot live" title="LIVE">●</span>`
-                : `<span class="tk-leg-status-dot pre" title="Pré-jogo">◷</span>`;
+                ? __tkStatusDotHtml("live", "LIVE")
+                : __tkStatusDotHtml("pre", "Pré-jogo");
 
           // Breakdown ao vivo para combinadas (Pts+Reb+Ass, P+R, P+A, R+A)
           let breakdownHtml = "";
@@ -9537,16 +9656,16 @@
                 <div class="tk-title-wrap">
                   <div class="tk-title-row">
                     <span class="tk-title-main">Múltipla (${tk.legs.length}) • Odd ${tk.totalOdd.toFixed(2)}</span>
-                    <span class="tk-legs-progress-pill">${hitLegsCount}/${tk.legs.length} ✓</span>
+                    <span class="tk-legs-progress-pill">${hitLegsCount}/${tk.legs.length} ${ICO.check}</span>
                   </div>
-                  <div class="tk-meta-sub">${tk.date} • ${formatBRL(tk.stake)} → ${formatBRL(tk.stake * tk.totalOdd)}</div>
+                  <div class="tk-meta-sub">${tk.date} • ${formatBRL(tk.stake)} ${ICO.arrowRight} ${formatBRL(tk.stake * tk.totalOdd)}</div>
                 </div>
               </div>
               <span class="badge ${badgeCls}" style="flex-shrink:0;">${badgeTxt}</span>
             </div>
             <div class="tk-collapsed-strip" data-toggle-tk="${tkKey}">
-              <span>Toque p/ abrir (${tk.legs.length}) • Deslize ◄ p/ excluir</span>
-              ${liveLegsCount > 0 ? `<span class="badge badge-blue" style="font-size:10px; padding:1px 6px;">● ${liveLegsCount} LIVE</span>` : ''}
+              <span>Toque p/ abrir (${tk.legs.length}) • Deslize para a esquerda p/ excluir</span>
+              ${liveLegsCount > 0 ? `<span class="badge badge-blue" style="font-size:10px; padding:1px 6px;">${ICO.dot} ${liveLegsCount} LIVE</span>` : ''}
             </div>
             <div class="tk-body-wrap">
               ${groupsHtml}
@@ -9777,7 +9896,7 @@
       btn.innerHTML = `<span>${labelText || "Atualizando..."}</span>`;
     } else if (mode === "done") {
       btn.classList.add("is-synced-ok");
-      btn.innerHTML = `<span>${labelText || "Atualizado ✓"}</span>`;
+      btn.innerHTML = `<span>${labelText || `Atualizado ${ICO.check}`}</span>`;
       clearTimeout(btn._syncResetTimer);
       btn._syncResetTimer = setTimeout(() => {
         btn.classList.remove("is-synced-ok");
@@ -10870,7 +10989,7 @@
               <div style="font-size:12px; font-weight:800; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
                 ${cand.name} ${cand.pos ? `<span style="color:var(--muted); font-size:10px; font-weight:700;">${cand.pos}</span>` : ''}
               </div>
-              <div style="font-size:10.5px; color:var(--muted); line-height:1.35; margin-top:2px;">${subLine}</div>
+              <div style="font-size:11px; color:var(--muted); line-height:1.35; margin-top:2px;">${subLine}</div>
             </div>
           </div>
           <div class="md-boost-deltas">${pills.slice(0, 2).join("")}</div>
@@ -11028,7 +11147,7 @@
     }
 
     const badgeClass = state === "in" ? "" : (state === "post" ? "post" : "pre");
-    const badgeLabel = state === "in" ? "● LIVE" : (state === "post" ? "ENCERRADO" : "PRÉ-JOGO");
+    const badgeLabel = state === "in" ? "AO VIVO" : (state === "post" ? "ENCERRADO" : "PRÉ-JOGO");
 
     const mdTimeoutState = (activeMatchSummary && typeof __extractLiveTimeoutState === "function")
       ? __extractLiveTimeoutState(activeMatchSummary, g)
@@ -11173,7 +11292,7 @@
 
       bodyEl.innerHTML = `
         <div class="md-p6-hdr">
-          <button type="button" class="md-p6-back-btn" id="mdP6BackBtn">← Voltar para Estatísticas</button>
+          <button type="button" class="md-p6-back-btn" id="mdP6BackBtn">${ICO.arrowLeft} Voltar para Estatísticas</button>
           <span style="font-size:11px; font-weight:800; color:var(--muted);">Últimos 6 jogos</span>
         </div>
         <div class="md-p6-card">
@@ -11190,14 +11309,19 @@
           </div>
 
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
-            <span style="font-size:10.5px; color:var(--muted); font-weight:700;">Linha de referência (opcional):</span>
-            <input type="number" step="0.5" min="0" id="mdP6LineInp" class="mini-inp" style="width:76px; padding:4px 7px; font-size:11.5px; text-align:center;" value="${hasLine ? lineNum : ''}" placeholder="Ex: 19.5" />
+            <span style="font-size:11px; color:var(--muted); font-weight:700;">Linha de referência (opcional):</span>
+            <input type="number" step="0.5" min="0" id="mdP6LineInp" class="mini-inp" style="width:76px; padding:4px 7px; font-size:12px; text-align:center;" value="${hasLine ? lineNum : ''}" placeholder="Ex: 19.5" />
           </div>
 
           ${mp.loading ? `
             ${__ssSkeleton("bars", "Carregando últimos 6 jogos do atleta...")}
           ` : !chrono6.length ? `
-            <div class="empty-state" style="padding:20px 8px;">Sem histórico recente disponível para este atleta.</div>
+            ${__ssState({
+              icon: "calendar",
+              title: "Sem histórico recente",
+              text: "Este atleta ainda não tem jogos registrados na janela recente.",
+              compact: true
+            })}
           ` : `
             <div class="md-p6-bars-wrap">
               ${chrono6.map((gm, idx) => {
@@ -11221,7 +11345,7 @@
               ${last6.map((gm, idxFromTop) => {
                 const chronIdx = chrono6.length - 1 - idxFromTop;
                 const v = vals6[chronIdx] ?? 0;
-                const hitTxt = !hasLine ? "" : (v > lineNum ? `<span style="color:#6EE7B7; font-weight:800;">✓</span>` : `<span style="color:#F87171; font-weight:800;">✗</span>`);
+                const hitTxt = !hasLine ? "" : (v > lineNum ? `<span style="color:#6EE7B7;">${ICO.check}</span>` : `<span style="color:#F87171;">${ICO.x}</span>`);
                 return `
                   <div class="md-p6-grow">
                     <span style="color:var(--muted); font-weight:700;">${gm.date || "--/--"} • ${gm.opp || "NBA"} <span style="font-size:10px;">(${gm.min || 0}m)</span></span>
@@ -11273,7 +11397,14 @@
       const rows = statGroup?.athletes || [];
 
       if (!rows.length) {
-        bodyEl.innerHTML = `<div class="card empty-state">${state === "pre" ? "A partida ainda não começou. As estatísticas dos jogadores aparecem assim que o jogo inicia." : "Sem estatísticas individuais disponíveis no momento."}</div>`;
+        bodyEl.innerHTML = `<div class="card">${__ssState({
+          icon: state === "pre" ? "clock" : "chart",
+          title: state === "pre" ? "Partida ainda não começou" : "Sem estatísticas individuais",
+          text: state === "pre"
+            ? "As estatísticas dos jogadores aparecem assim que o jogo iniciar."
+            : "As estatísticas individuais desta partida ainda não estão disponíveis.",
+          compact: true
+        })}</div>`;
         return;
       }
 
@@ -11402,7 +11533,7 @@
 
       bodyEl.innerHTML = `
         <div class="md-mkt-bar">
-          <span style="font-size:10.5px; color:var(--muted); font-weight:700;">${statusLabelHtml}</span>
+          <span style="font-size:11px; color:var(--muted); font-weight:700;">${statusLabelHtml}</span>
           <div class="md-mkt-pills" id="mdMktPills">
             <button type="button" class="md-mkt-btn ${boxscoreFocusCol === 'auto' ? 'active' : ''}" data-mktcol="auto">Auto</button>
             <button type="button" class="md-mkt-btn ${boxscoreFocusCol === 'pts' ? 'active' : ''}" data-mktcol="pts">PTS</button>
@@ -13146,7 +13277,7 @@
         + '<input type="text" class="an-ed-player" value="' + String(leg.player || "").replace(/"/g, "&quot;") + '" placeholder="Jogador" />'
         + '<select class="an-ed-stat">' + opts + '</select>'
         + '<input type="number" step="0.5" class="an-ed-line" value="' + (leg.line ?? 0.5) + '" />'
-        + '<button type="button" class="an-btn-sec an-ed-del" data-delidx="' + i + '" style="color:#F87171;">✕</button>'
+        + '<button type="button" class="an-btn-sec an-ed-del" data-delidx="' + i + '" style="color:#F87171;" aria-label="Remover linha">' + ICO.x + '</button>'
         + '</div>';
     }).join("");
 
@@ -13304,7 +13435,7 @@
         thumb.src = __anImageDataUrl;
         thumb.style.display = "block";
       }
-      if ($("anCollapsedTitle")) $("anCollapsedTitle").textContent = "Bilhete analisado • " + evaluated.length + " pernas";
+      if ($("anCollapsedTitleText")) $("anCollapsedTitleText").textContent = "Bilhete analisado • " + evaluated.length + " pernas";
       if ($("anCollapsedSub")) $("anCollapsedSub").textContent = (__anMode === "ai" ? "Modo IA (Gemini)" : "Motor Local") + " • Toque em + Novo Print para trocar";
     }
 
@@ -13350,7 +13481,7 @@
       const k = (localStorage.getItem("ss_gemini_key") || "").trim();
       const hasKey = k.length > 0;
       if (keyInput && !forceOpen) keyInput.value = k;
-      if (keySavedLbl) keySavedLbl.textContent = hasKey ? "Chave salva ✓" : "";
+      if (keySavedLbl) keySavedLbl.textContent = hasKey ? "Chave salva" : "";
       if (keyMaskLbl) keyMaskLbl.textContent = hasKey ? (k.slice(0, 4) + "••••" + k.slice(-3)) : "";
       if (hasKey && !forceOpen) {
         if (keyCollapsedBar) keyCollapsedBar.style.display = "flex";
@@ -13418,7 +13549,7 @@
           previewImg.style.display = "inline-block";
         }
         if (dropzone) dropzone.classList.add("has-preview");
-        if ($("anDropText")) $("anDropText").textContent = "Print carregado ✓ Toque para trocar";
+        if ($("anDropText")) $("anDropText").textContent = "Print carregado. Toque para trocar";
         if (runBtn) runBtn.disabled = false;
       };
       reader.readAsDataURL(file);
@@ -13915,13 +14046,13 @@
       <div class="tm-live-card" style="--away-glow-rgb:${tmAwayRgb}; --home-glow-rgb:${tmHomeRgb};">
         <div class="tm-live-hdr" style="margin-bottom:8px;">
           <span class="tm-live-tag"><span class="gm-live-dot"></span>LIVE</span>
-          <span style="font-size:10.5px; font-weight:700; color:#9CA3AF;">EUA, NBA</span>
+          <span style="font-size:11px; font-weight:700; color:#9CA3AF;">EUA, NBA</span>
         </div>
         <div class="md-lux-grid" style="margin-bottom:10px;">
           <div class="md-lux-side">
             ${live.awayLogo ? `<img class="md-lux-logo" style="width:52px; height:52px;" src="${live.awayLogo}" alt="${live.awayAbbr}" onerror="this.style.display='none'"  loading="lazy" decoding="async" />` : ""}
             <div class="md-lux-name" style="font-size:13px;">${awayShort}</div>
-            <div class="md-lux-rec" style="font-size:10.5px;">Fora</div>
+            <div class="md-lux-rec" style="font-size:11px;">Fora</div>
           </div>
           <div class="md-lux-center" style="min-width:124px;">
             <div class="md-lux-clock ${tmClockCls}" style="font-size:13px;">${tmClockNice}</div>
@@ -13935,12 +14066,12 @@
           <div class="md-lux-side">
             ${live.homeLogo ? `<img class="md-lux-logo" style="width:52px; height:52px;" src="${live.homeLogo}" alt="${live.homeAbbr}" onerror="this.style.display='none'"  loading="lazy" decoding="async" />` : ""}
             <div class="md-lux-name" style="font-size:13px;">${homeShort}</div>
-            <div class="md-lux-rec" style="font-size:10.5px;">Casa</div>
+            <div class="md-lux-rec" style="font-size:11px;">Casa</div>
           </div>
         </div>
         ${qTableHtml}
         ${leadersHtml}
-        <button type="button" class="tm-live-open-btn" id="tmOpenLiveModalBtn">Ver Placar Completo & Box Score LIVE →</button>
+        <button type="button" class="tm-live-open-btn" id="tmOpenLiveModalBtn">Ver Placar Completo &amp; Box Score LIVE ${ICO.arrowRight}</button>
       </div>
     `;
 
@@ -14203,10 +14334,21 @@
     }
 
     if (!filtered.length) {
-      const emptyMsg = __tmSearchQuery
-        ? `Nenhum time encontrado para "${__tmSearchQuery}".`
-        : "Nenhum time encontrado neste filtro.";
-      grid.innerHTML = `<div class="empty-state" style="grid-column:1 / -1;">${emptyMsg}</div>`;
+      grid.innerHTML = __tmSearchQuery
+        ? __ssState({
+            icon: "search",
+            title: "Nenhum time encontrado",
+            text: `Nenhum time corresponde a "${__tmSearchQuery}". Tente outro nome ou sigla.`,
+            action: "clear-tm-search",
+            actionLabel: "Limpar busca",
+            className: "ss-state-grid"
+          })
+        : __ssState({
+            icon: "shield",
+            title: "Nenhum time neste filtro",
+            text: "Ajuste a conferência ou limpe os filtros para ver todos os times.",
+            className: "ss-state-grid"
+          });
       return;
     }
 
@@ -14217,7 +14359,7 @@
       const liveGm = __tmFindLiveGameInGlobal(t.abbr);
       const todayGm = liveGm || __tmFindTodayGameInGlobal(t.abbr);
       const livePill = liveGm ? `<span class="tm-tile-live-pill"><i></i>LIVE</span>` : "";
-      const favDot = __isTeamFavorited(t.abbr) ? `<span class="tm-tile-fav-dot" aria-label="Favorito">★</span>` : "";
+      const favDot = __isTeamFavorited(t.abbr) ? `<span class="tm-tile-fav-dot" aria-label="Favorito">${ICO.star}</span>` : "";
 
       let subCls = "";
       let subTxt = t.abbr;
@@ -15091,7 +15233,15 @@
       if (data.loading && !data.schedule.length) {
         schedEl.innerHTML = __ssSkeleton("games", `Carregando jogos da temporada de ${tm.name}...`);
       } else if (!data.schedule.length) {
-        schedEl.innerHTML = `<div class="empty-state">Não foi possível carregar o calendário deste time agora. Toque no ícone acima para sincronizar.</div>`;
+        schedEl.innerHTML = __ssState({
+          kind: "error",
+          icon: "calendar",
+          title: "Calendário indisponível",
+          text: "Não foi possível carregar o calendário deste time agora.",
+          action: "refresh-team",
+          actionLabel: "Sincronizar time",
+          compact: true
+        });
       } else {
         const renderRow = (g) => {
           const locLbl = g.isHome ? "vs" : "@";
@@ -15144,15 +15294,15 @@
           }
         } else if (__tmSchedFilter === "upcoming") {
           const list = [...liveGames, ...upcoming];
-          out = list.length ? list.map(renderRow).join("") : `<div class="empty-state">Nenhum jogo futuro listado.</div>`;
+          out = list.length ? list.map(renderRow).join("") : __ssState({ icon: "calendar", title: "Sem jogos futuros", text: "Nenhum jogo futuro listado para este time.", compact: true });
         } else if (__tmSchedFilter === "final") {
-          out = finished.length ? finished.map(renderRow).join("") : `<div class="empty-state">Nenhum jogo finalizado ainda.</div>`;
+          out = finished.length ? finished.map(renderRow).join("") : __ssState({ icon: "calendar", title: "Sem jogos finalizados", text: "Nenhum jogo finalizado nesta temporada até agora.", compact: true });
         } else if (__tmSchedFilter === "home") {
           const list = [...liveGames.filter(g => g.isHome), ...upcoming.filter(g => g.isHome).slice(0, 5), ...finished.filter(g => g.isHome)];
-          out = list.length ? list.map(renderRow).join("") : `<div class="empty-state">Nenhum jogo em casa encontrado.</div>`;
+          out = list.length ? list.map(renderRow).join("") : __ssState({ icon: "calendar", title: "Sem jogos em casa", text: "Nenhum jogo deste time como mandante foi encontrado.", compact: true });
         } else if (__tmSchedFilter === "away") {
           const list = [...liveGames.filter(g => !g.isHome), ...upcoming.filter(g => !g.isHome).slice(0, 5), ...finished.filter(g => !g.isHome)];
-          out = list.length ? list.map(renderRow).join("") : `<div class="empty-state">Nenhum jogo fora encontrado.</div>`;
+          out = list.length ? list.map(renderRow).join("") : __ssState({ icon: "calendar", title: "Sem jogos fora", text: "Nenhum jogo deste time como visitante foi encontrado.", compact: true });
         }
 
         schedEl.innerHTML = out;
@@ -15345,7 +15495,15 @@
       if (data.loading && !data.roster.length) {
         rosterEl.innerHTML = __ssSkeleton("roster", `Carregando elenco de ${tm.name}...`);
       } else if (!data.roster.length) {
-        rosterEl.innerHTML = `<div class="empty-state">Elenco indisponível no momento. Toque no ícone acima para sincronizar.</div>`;
+        rosterEl.innerHTML = __ssState({
+          kind: "error",
+          icon: "users",
+          title: "Elenco indisponível",
+          text: "Não foi possível carregar o elenco deste time agora.",
+          action: "refresh-team",
+          actionLabel: "Sincronizar time",
+          compact: true
+        });
       } else {
         const filteredRoster = data.roster.filter(pl => {
           if (__tmRosterFilter === "inj") return pl.isInjured;
@@ -15377,14 +15535,19 @@
         });
 
         if (!sortedRoster.length) {
-          rosterEl.innerHTML = `<div class="empty-state">Nenhum jogador encontrado neste filtro.</div>`;
+          rosterEl.innerHTML = __ssState({
+          icon: "users",
+          title: "Nenhum jogador neste filtro",
+          text: "Ajuste o filtro de posição ou lesão para ver mais atletas do elenco.",
+          compact: true
+        });
         } else {
           const winTag = __tmRosterWin === "l5" ? "L5" : (__tmRosterWin === "l10" ? "L10" : "Temp.");
           rosterEl.innerHTML = sortedRoster.map(pl => {
             const ini = pl.name.split(" ").map(x => x[0]).slice(0, 2).join("").toUpperCase();
             const sl = getSlice(pl);
             const metaParts = [pl.jersey, pl.pos, pl.height, pl.age].filter(Boolean).join(" • ");
-            const gpBadge = pl.avgStats?.gp ? `<span class="tm-roster-quick">${pl.avgStats.gp}J • ${winTag}</span>` : `<span class="tm-roster-quick">Ver gráfico →</span>`;
+            const gpBadge = pl.avgStats?.gp ? `<span class="tm-roster-quick">${pl.avgStats.gp}J • ${winTag}</span>` : `<span class="tm-roster-quick">Ver gráfico ${ICO.arrowRight}</span>`;
 
             let statsStripHtml = "";
             if (sl) {
@@ -15411,7 +15574,7 @@
             } else if (!pl.avgLoaded) {
               statsStripHtml = `<div class="tm-roster-stat-strip"><div class="ss-skel-el" style="height:36px;"></div><div class="ss-skel-el" style="height:36px;"></div><div class="ss-skel-el" style="height:36px;"></div><div class="ss-skel-el" style="height:36px;"></div></div>`;
             } else {
-              statsStripHtml = `<div class="tm-rstat-empty"><span>Sem jogos registrados na temporada</span><span>Abrir gráfico →</span></div>`;
+              statsStripHtml = `<div class="tm-rstat-empty"><span>Sem jogos registrados na temporada</span><span>Abrir gráfico ${ICO.arrowRight}</span></div>`;
             }
 
             return `
@@ -15663,6 +15826,23 @@
     return sz;
   }
 
+  function __scEllipsize(ctx, text, maxW) {
+    const str = String(text == null ? "" : text);
+    if (!str) return "";
+    if (ctx.measureText(str).width <= maxW) return str;
+    const ell = "…";
+    let lo = 0;
+    let hi = str.length;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      const cand = str.slice(0, mid).trimEnd() + ell;
+      if (ctx.measureText(cand).width <= maxW) lo = mid;
+      else hi = mid - 1;
+    }
+    if (lo <= 0) return ell;
+    return str.slice(0, lo).trimEnd() + ell;
+  }
+
   async function __renderPlayerShareCardCanvas() {
     if (!currentPlayer) return null;
     const games = getFilteredPlayerGames();
@@ -15759,6 +15939,13 @@
     topGrad.addColorStop(1, "rgba(11, 14, 20, 0)");
     ctx.fillStyle = topGrad;
     ctx.fillRect(cx, cy, cw, 300);
+    // Faixa de marca no topo do cartão (esmeralda -> dourado)
+    const accentGrad = ctx.createLinearGradient(cx, 0, cx + cw, 0);
+    accentGrad.addColorStop(0, "rgba(52, 211, 153, 0.95)");
+    accentGrad.addColorStop(0.5, "rgba(217, 168, 46, 0.95)");
+    accentGrad.addColorStop(1, "rgba(52, 211, 153, 0.95)");
+    ctx.fillStyle = accentGrad;
+    ctx.fillRect(cx, cy, cw, 6);
     ctx.restore();
 
     // 3. Top Brand Bar (y=76..136)
@@ -15784,6 +15971,8 @@
     const safeW = ctx.measureText("SAFE").width;
     ctx.fillStyle = "#10B981";
     ctx.fillText("STATS", bx + 62 + safeW + 4, by + 24);
+    const statsW = ctx.measureText("STATS").width;
+    const brandEnd = bx + 62 + safeW + 4 + statsW;
 
     // Risk badge à direita
     const riskTxt = pct >= 80 ? "SAFE" : (pct >= 60 ? "MODERADA" : "ARRISCADA");
@@ -15799,14 +15988,23 @@
     ctx.textAlign = "center";
     ctx.fillText(riskTxt, rPillX + rPillW / 2, by + 24);
 
-    // Pill de mercado + janela ao lado do risk badge
-    const mktPillTxt = `${cfg.label.toUpperCase()} • ÚLT. ${games.length}`;
-    ctx.font = `800 18px ${FONT}`;
-    const mPillW = ctx.measureText(mktPillTxt).width + 32;
-    const mPillX = rPillX - 12 - mPillW;
-    __scFillRoundRect(ctx, mPillX, by + 5, mPillW, 38, 19, "rgba(255,255,255,0.06)", "rgba(255,255,255,0.14)", 1.5);
-    ctx.fillStyle = "#E2E8F0";
-    ctx.fillText(mktPillTxt, mPillX + mPillW / 2, by + 24);
+    // Pill de mercado + janela ao lado do risk badge (com limite para não colidir com a marca)
+    const mktRaw = `${String(cfg.label || "Pontos").toUpperCase()} • ÚLT. ${games.length}`;
+    const mktMaxW = (rPillX - 14) - (brandEnd + 18) - 32;
+    if (mktMaxW >= 92) {
+      ctx.font = `800 18px ${FONT}`;
+      let mktPillTxt = mktRaw;
+      if (ctx.measureText(mktRaw).width > mktMaxW) {
+        ctx.font = `800 15px ${FONT}`;
+        mktPillTxt = __scEllipsize(ctx, mktRaw, mktMaxW);
+      }
+      const mPillW = Math.min(mktMaxW + 32, ctx.measureText(mktPillTxt).width + 32);
+      const mPillX = rPillX - 12 - mPillW;
+      __scFillRoundRect(ctx, mPillX, by + 5, mPillW, 38, 19, "rgba(255,255,255,0.06)", "rgba(255,255,255,0.14)", 1.5);
+      ctx.fillStyle = "#E2E8F0";
+      ctx.textAlign = "center";
+      ctx.fillText(mktPillTxt, mPillX + mPillW / 2, by + 24);
+    }
 
     // Divisor sutil
     ctx.strokeStyle = "rgba(255,255,255,0.07)";
@@ -15847,66 +16045,80 @@
 
     // Nome + time + posição
     const nameX = avX + avSize + 24;
-    const rightColReserve = nextOppInfo ? 245 : 30;
-    const maxNameW = (cx + cw - 38 - rightColReserve) - nameX;
-    const pName = currentPlayer.name || "Jogador";
-    const nameSz = __scFitText(ctx, pName, maxNameW, 44, 28, "900");
+    const heroRight = cx + cw - 38;
+    const rightColReserve = nextOppInfo ? 252 : 30;
+    const maxNameW = (heroRight - rightColReserve) - nameX;
+    const pName = String(currentPlayer.name || "Jogador");
+    const nameSz = __scFitText(ctx, pName, maxNameW, 42, 26, "900");
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.font = `900 ${nameSz}px ${FONT}`;
     ctx.fillStyle = "#FFFFFF";
-    ctx.fillText(pName, nameX, hy + 38);
+    ctx.fillText(__scEllipsize(ctx, pName, maxNameW), nameX, hy + 36);
 
     let metaX = nameX;
     if (teamLogoImg) {
       ctx.drawImage(teamLogoImg, metaX, hy + 68, 28, 28);
       metaX += 36;
     }
+    const metaMaxW = Math.max(80, (heroRight - rightColReserve) - metaX);
+    const posStr = currentPlayer.pos && currentPlayer.pos !== "-" ? ` • ${String(currentPlayer.pos)}` : "";
+    const metaRaw = `${teamName}${posStr}`;
     ctx.font = `700 22px ${FONT}`;
+    if (ctx.measureText(metaRaw).width > metaMaxW) ctx.font = `700 19px ${FONT}`;
     ctx.fillStyle = "#9CA3AF";
-    const posStr = currentPlayer.pos && currentPlayer.pos !== "-" ? ` • ${currentPlayer.pos}` : "";
-    ctx.fillText(`${teamName}${posStr}`, metaX, hy + 82);
+    ctx.fillText(__scEllipsize(ctx, metaRaw, metaMaxW), metaX, hy + 82);
 
     // Status pill
     const stRaw = String(currentPlayer.status || "Active").toLowerCase();
     let stLbl = "DISPONÍVEL";
     let stCol = "#34D399";
     let stBg = "rgba(16,185,129,0.14)";
+    let stBd = "rgba(16,185,129,0.42)";
     if (stRaw.includes("out") || stRaw.includes("susp") || stRaw.includes("inj")) {
       stLbl = "FORA (OUT)";
       stCol = "#F87171";
       stBg = "rgba(239,68,68,0.16)";
+      stBd = "rgba(239,68,68,0.45)";
     } else if (stRaw.includes("quest") || stRaw.includes("day") || stRaw.includes("doubt")) {
       stLbl = "DÚVIDA";
       stCol = "#FBBF24";
       stBg = "rgba(245,158,11,0.16)";
+      stBd = "rgba(245,158,11,0.45)";
     }
     ctx.font = `800 15px ${FONT}`;
-    const stW = ctx.measureText(stLbl).width + 26;
-    __scFillRoundRect(ctx, nameX, hy + 104, stW, 26, 13, stBg, null);
+    const stW = ctx.measureText(stLbl).width + 40;
+    __scFillRoundRect(ctx, nameX, hy + 101, stW, 28, 14, stBg, stBd, 1.2);
     ctx.fillStyle = stCol;
-    ctx.textAlign = "center";
-    ctx.fillText(stLbl, nameX + stW / 2, hy + 117);
+    ctx.beginPath();
+    ctx.arc(nameX + 14, hy + 115, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.textAlign = "left";
+    ctx.fillText(stLbl, nameX + 24, hy + 115);
 
     // Próximo Jogo à direita
     if (nextOppInfo) {
-      const nxRight = cx + cw - 38;
+      const nxRight = heroRight;
+      const nxMaxW = 224;
       ctx.textAlign = "right";
-      ctx.font = `800 16px ${FONT}`;
+      ctx.textBaseline = "middle";
+      ctx.font = `800 15px ${FONT}`;
       ctx.fillStyle = "#8B949E";
       ctx.fillText("PRÓXIMO", nxRight - (nextOppLogoImg ? 36 : 0), hy + 24);
       if (nextOppLogoImg) {
         ctx.drawImage(nextOppLogoImg, nxRight - 30, hy + 8, 30, 30);
       }
-      ctx.font = `900 28px ${FONT}`;
+      const oppRaw = String(nextOppInfo.oppShort || nextOppInfo.oppAbbr || "NBA");
+      const oppSz = __scFitText(ctx, oppRaw, nxMaxW, 28, 20, "900");
+      ctx.font = `900 ${oppSz}px ${FONT}`;
       ctx.fillStyle = "#FFFFFF";
-      ctx.fillText(nextOppInfo.oppShort, nxRight, hy + 62);
+      ctx.fillText(__scEllipsize(ctx, oppRaw, nxMaxW), nxRight, hy + 60);
       ctx.font = `700 18px ${FONT}`;
       ctx.fillStyle = "#9CA3AF";
-      ctx.fillText(nextOppInfo.whenTxt, nxRight, hy + 94);
+      ctx.fillText(__scEllipsize(ctx, String(nextOppInfo.whenTxt || "A definir"), nxMaxW), nxRight, hy + 92);
       ctx.font = `800 15px ${FONT}`;
       ctx.fillStyle = "#34D399";
-      ctx.fillText(nextOppInfo.locWord, nxRight, hy + 118);
+      ctx.fillText(String(nextOppInfo.locWord || ""), nxRight, hy + 118);
     }
 
     // 5. Barra de 4 Métricas (LINHA | ODD ou MIN | ACERTO | MÉDIA)
@@ -15961,20 +16173,25 @@
 
     tiles.forEach((t, i) => {
       const tx = cx + 38 + i * (tileW + mGap);
+      const innerX = tx + 20;
+      const innerW = tileW - 40;
       __scFillRoundRect(ctx, tx, my, tileW, mh, 18, "#10141C", "rgba(255,255,255,0.09)", 1.5);
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      ctx.font = `800 15px ${FONT}`;
+
+      ctx.font = `800 14px ${FONT}`;
       ctx.fillStyle = "#8B949E";
-      ctx.fillText(t.lbl, tx + 20, my + 26);
+      ctx.fillText(__scEllipsize(ctx, String(t.lbl || ""), innerW), innerX, my + 25);
 
-      ctx.font = `900 34px ${FONT}`;
+      const valRaw = String(t.val == null ? "-" : t.val);
+      const valSz = __scFitText(ctx, valRaw, innerW, 34, 22, "900");
+      ctx.font = `900 ${valSz}px ${FONT}`;
       ctx.fillStyle = t.valCol;
-      ctx.fillText(t.val, tx + 20, my + 63);
+      ctx.fillText(__scEllipsize(ctx, valRaw, innerW), innerX, my + 62);
 
-      ctx.font = `700 15px ${FONT}`;
+      ctx.font = `700 14px ${FONT}`;
       ctx.fillStyle = "#9CA3AF";
-      ctx.fillText(t.sub.slice(0, 18), tx + 20, my + 95);
+      ctx.fillText(__scEllipsize(ctx, String(t.sub || ""), innerW), innerX, my + 94);
     });
 
     // 6. Área do Gráfico de Barras (y=498..968)
@@ -16174,24 +16391,46 @@
 
       ctx.font = `700 18px ${FONT}`;
       ctx.fillStyle = "#9CA3AF";
-      ctx.fillText(tot ? (isDD ? `${slHits}/${tot}` : `Méd ${slAvg.toFixed(1)} • ${slHits}/${tot}`) : "-", sx + sTileW / 2, sy + 109);
+      const splitSub = tot ? (isDD ? `${slHits}/${tot}` : `Méd ${slAvg.toFixed(1)} • ${slHits}/${tot}`) : "-";
+      ctx.fillText(__scEllipsize(ctx, splitSub, sTileW - 26), sx + sTileW / 2, sy + 109);
     });
 
-    // 8. Rodapé discreto
-    const fy = sy + sh + 42;
+    // 8. Rodapé discreto com marca
     const venueTxt = venueFilter === "home" ? "Em Casa" : (venueFilter === "away" ? "Fora de Casa" : "Casa + Fora");
     const dirName = isDD ? "Duplo-Duplo" : (chartDir === "under" ? "Under" : "Over");
     const nowStr = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.font = `700 18px ${FONT}`;
-    ctx.fillStyle = "#6B7280";
-    ctx.fillText(`${venueTxt}  •  ${dirName}  •  ${nowStr}`, gx + 4, fy);
+    const divY = sy + sh + 62;
+    const fy = divY + 32;
 
+    ctx.strokeStyle = "rgba(255,255,255,0.08)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(gx, divY);
+    ctx.lineTo(gx + gw, divY);
+    ctx.stroke();
+
+    const footBrandTxt = "SafeStats • NBA Analytics";
+    ctx.textBaseline = "middle";
+    ctx.font = `800 17px ${FONT}`;
+    const footBrandW = ctx.measureText(footBrandTxt).width;
+    const footRight = gx + gw;
     ctx.textAlign = "right";
-    ctx.font = `800 18px ${FONT}`;
     ctx.fillStyle = "#34D399";
-    ctx.fillText("SafeStats • NBA Analytics", gx + gw - 4, fy);
+    ctx.fillText(footBrandTxt, footRight, fy);
+    ctx.beginPath();
+    ctx.arc(footRight - footBrandW - 14, fy, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    const footLeftMaxW = gw - footBrandW - 44;
+    ctx.textAlign = "left";
+    ctx.font = `700 17px ${FONT}`;
+    ctx.fillStyle = "#7A8494";
+    ctx.fillText(__scEllipsize(ctx, `${venueTxt}  •  ${dirName}  •  ${nowStr}`, footLeftMaxW), gx + 4, fy);
+
+    ctx.textAlign = "left";
+    ctx.font = `600 13px ${FONT}`;
+    ctx.fillStyle = "#4B5563";
+    ctx.fillText(__scEllipsize(ctx, "Dados estatísticos para fins informativos. Aposte com responsabilidade. +18", gw - 8), gx + 4, fy + 38);
 
     return canvas;
   }
@@ -16230,7 +16469,12 @@
     try {
       const canvas = await __renderPlayerShareCardCanvas();
       if (!canvas) {
-        if (loadEl) loadEl.innerHTML = '<div class="empty-state">Sem jogos suficientes neste filtro para gerar o card.</div>';
+        if (loadEl) loadEl.innerHTML = __ssState({
+          icon: "chart",
+          title: "Jogos insuficientes",
+          text: "Não há jogos suficientes neste filtro para gerar o card.",
+          compact: true
+        });
         return;
       }
 
@@ -16258,7 +16502,13 @@
       if (shareBtn) shareBtn.disabled = false;
       if (dlBtn) dlBtn.disabled = false;
     } catch (err) {
-      if (loadEl) loadEl.innerHTML = '<div class="empty-state">Não foi possível gerar o card agora. Tente novamente.</div>';
+      if (loadEl) loadEl.innerHTML = __ssState({
+        kind: "error",
+        icon: "alert",
+        title: "Não foi possível gerar o card",
+        text: "Algo falhou ao montar a imagem agora. Tente novamente.",
+        compact: true
+      });
     }
   }
 
@@ -17436,7 +17686,12 @@
       }
 
       if (!out) {
-        out = `<div class="empty-state" style="padding:18px 10px;">Nenhum jogador ou time encontrado para "${__escHtml(rawQuery)}".</div>`;
+        out = __ssState({
+          icon: "search",
+          title: "Nenhum resultado",
+          text: `Nenhum jogador ou time encontrado para "${rawQuery}".`,
+          compact: true
+        });
       }
       resultsEl.innerHTML = out;
 

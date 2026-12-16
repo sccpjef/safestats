@@ -24,6 +24,15 @@
       --ss-space-4: 16px;
       --ss-space-5: 20px;
       --ss-font: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      /* Escala tipografica enxuta (UI): micro 10/11, apoio 12, corpo 13/14, titulo 16, secao 18/20 */
+      --ss-text-micro: 10px;
+      --ss-text-xs: 11px;
+      --ss-text-sm: 12px;
+      --ss-text-body: 13px;
+      --ss-text-md: 14px;
+      --ss-text-title: 16px;
+      --ss-text-section: 18px;
+      --ss-text-display: 20px;
       --bg: var(--ss-surface);
       --surface: var(--ss-surface-2);
       --surface-2: var(--ss-surface-3);
@@ -364,7 +373,7 @@
       align-items: center;
       justify-content: flex-end;
       gap: 4px;
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 800;
       letter-spacing: 0.6px;
       text-transform: uppercase;
@@ -480,7 +489,7 @@
     .cell-miss { background: rgba(239, 68, 68, 0.16); color: #FCA5A5; font-weight: 800; border-radius: 6px; }
     .ot-pill {
       display: inline-block; background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(245,158,11,0.4);
-      border-radius: 4px; padding: 1px 4px; font-size: 9px; font-weight: 800; margin-left: 3px; vertical-align: middle;
+      border-radius: 4px; padding: 1px 4px; font-size: 10px; font-weight: 800; margin-left: 3px; vertical-align: middle;
     }
 
     /* Games Tab */
@@ -1063,7 +1072,7 @@
       height: 100%;
     }
     .sh-guard-mini-val {
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 800;
       color: var(--ss-text-2);
       line-height: 1;
@@ -1080,7 +1089,7 @@
       background: rgba(16, 185, 129, 0.42);
     }
     .sh-guard-mini-opp {
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 700;
       color: var(--muted);
       margin-top: 3px;
@@ -1153,7 +1162,7 @@
       border-color: rgba(16, 185, 129, 0.72);
     }
     .sh-guard-bar-lbl {
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 700;
       color: var(--muted);
       margin-top: 4px;
@@ -1532,7 +1541,7 @@
       position: absolute;
       left: 0; width: 26px;
       text-align: right;
-      font-size: 9px; font-weight: 700; color: var(--ss-text-4);
+      font-size: 10px; font-weight: 700; color: var(--ss-text-4);
       transform: translateY(-50%);
     }
     .sh-min-svg {
@@ -1556,7 +1565,7 @@
       position: absolute;
       left: 6px; top: -11px;
       background: #F59E0B; color: #1C1100;
-      font-size: 9px; font-weight: 900;
+      font-size: 10px; font-weight: 900;
       padding: 1px 6px; border-radius: 6px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.45);
       opacity: 0.92;
@@ -1574,7 +1583,7 @@
       background: rgba(14, 165, 233, 0.22);
       border: 1px solid rgba(56, 189, 248, 0.5);
       color: #7DD3FC;
-      font-size: 9px; font-weight: 800;
+      font-size: 10px; font-weight: 800;
       padding: 0px 5px; border-radius: 6px;
       backdrop-filter: blur(4px);
     }
@@ -1677,9 +1686,9 @@
       width: 16px; height: 16px; object-fit: contain;
     }
     .sh-bar-opp { font-size: 10px; font-weight: 800; color: var(--text); white-space: nowrap; }
-    .sh-bar-date { font-size: 9px; color: var(--muted); }
+    .sh-bar-date { font-size: 10px; color: var(--muted); }
     .sh-bar-min-pill {
-      font-size: 9px; font-weight: 800; color: #93C5FD;
+      font-size: 10px; font-weight: 800; color: #93C5FD;
       background: rgba(30, 58, 138, 0.55); border: 1px solid rgba(96, 165, 250, 0.35);
       border-radius: 4px; padding: 0 4px; margin-bottom: 2px;
     }
@@ -1722,7 +1731,7 @@
       object-fit: contain;
     }
     .sh-bar-date {
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 700;
       color: var(--muted);
       line-height: 1.05;
@@ -1758,7 +1767,7 @@
       left: -34px !important;
       right: auto !important;
       top: -9px !important;
-      font-size: 9px !important;
+      font-size: 10px !important;
       padding: 1px 5px !important;
       border-radius: 6px !important;
       z-index: 20 !important;
@@ -1803,13 +1812,13 @@
     }
     .sh-bar-opp {
       display: block !important;
-      font-size: 9px !important;
+      font-size: 10px !important;
       font-weight: 800 !important;
       color: var(--text) !important;
       line-height: 1.1 !important;
     }
     .sh-bar-date {
-      font-size: 9px !important;
+      font-size: 10px !important;
       font-weight: 700 !important;
       color: var(--muted) !important;
       line-height: 1.1 !important;
@@ -1838,7 +1847,7 @@
       border-radius: 8px; padding: 5px 4px; text-align: center;
     }
     .sh-gd-cell strong { display: block; font-size: 13px; color: var(--text); }
-    .sh-gd-cell span { font-size: 9px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+    .sh-gd-cell span { font-size: 10px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
 
     /* L5 / L10 / L15 / L20 Strip */
     .sh-splits-grid {
@@ -2011,7 +2020,7 @@
     .trend-mini-bar.hit { background: linear-gradient(180deg, #34D399, #059669); }
     .trend-mini-bar.miss { background: linear-gradient(180deg, #F87171, #B91C1C); }
     .trend-mini-opp {
-      position: absolute; bottom: -15px; font-size: 9px; font-weight: 700;
+      position: absolute; bottom: -15px; font-size: 10px; font-weight: 700;
       color: var(--muted); white-space: nowrap;
     }
 
@@ -2593,7 +2602,7 @@
       top: 0;
       background: var(--surface);
       text-align: center;
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 800;
       color: var(--muted);
       padding: 7px 4px;
@@ -2664,7 +2673,7 @@
       margin-top: 2px;
     }
     .md-starter-tag {
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 800;
       padding: 1px 5px;
       border-radius: 4px;
@@ -2951,7 +2960,7 @@
       justify-content: center;
       background: linear-gradient(135deg, #1D428A 50%, #C8102E 50%);
       color: #fff;
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 900;
       letter-spacing: 0.4px;
       padding: 4px 6px;
@@ -3185,7 +3194,7 @@
       object-fit: contain;
     }
     .md-pbp-side-role {
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 800;
       color: var(--muted);
       text-transform: uppercase;
@@ -3822,7 +3831,7 @@
       white-space: nowrap;
     }
     .sh-pm-val .sh-pm-tri {
-      font-size: 9px;
+      font-size: 10px;
       color: #2BB673;
       transform: translateY(-1px);
     }
@@ -4057,7 +4066,7 @@
       text-align: center;
     }
     .sh-bar-min-line {
-      font-size: 9px !important;
+      font-size: 10px !important;
       color: #60A5FA !important;
       font-weight: 800 !important;
       margin-bottom: 1px;
@@ -4372,7 +4381,7 @@
       transform: translateY(-1px);
     }
     .sh-pro-odd-book {
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 800;
       color: #34D399;
       background: rgba(16, 185, 129, 0.14);
@@ -4411,7 +4420,7 @@
       color: var(--ss-text);
     }
     .tr-odd-pill span {
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 800;
       color: #34D399;
       margin-top: 2px;
@@ -4596,7 +4605,7 @@
       gap: 2px;
     }
     .tr-odd-caret {
-      font-size: 9px;
+      font-size: 10px;
       color: var(--ss-text-3);
       margin-left: 1px;
     }
@@ -4625,7 +4634,7 @@
       right: 3px !important;
       min-width: 14px !important;
       height: 14px !important;
-      font-size: 9px !important;
+      font-size: 10px !important;
     }
     @media (min-width: 520px) {
       .top-nav .nav-btn {
@@ -5096,7 +5105,7 @@
       background: rgba(239, 68, 68, 0.22);
       border: 1px solid rgba(239, 68, 68, 0.55);
       color: #FCA5A5;
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 900;
       letter-spacing: 0.3px;
       line-height: 1;
@@ -5178,7 +5187,7 @@
       max-width: 100%;
     }
     .tm-live-side-loc {
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 700;
       color: var(--ss-text-3);
       text-transform: uppercase;
@@ -5326,7 +5335,7 @@
       border-color: rgba(239, 68, 68, 0.5);
     }
     .tm-inj-chip .tm-inj-tag {
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 900;
       padding: 1px 5px;
       border-radius: 6px;
@@ -5435,7 +5444,7 @@
     }
     .tm-rstat-pill span {
       display: block;
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 800;
       color: var(--ss-text-3);
       text-transform: uppercase;
@@ -5882,7 +5891,7 @@
     }
     .an-vkpi span {
       display: block;
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 800;
       text-transform: uppercase;
       color: var(--ss-text-3);
@@ -6290,7 +6299,7 @@
       border-radius: 6px;
       background: #F59E0B;
       color: var(--ss-surface);
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 900;
       border: 1px solid var(--ss-text);
       line-height: 1.1;
@@ -6959,7 +6968,7 @@
     .ss-to-counts .is-rem.is-low { color: #FBBF24; }
     .ss-to-counts .is-rem.is-zero { color: #F87171; }
     .ss-to-mid-lbl {
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 800;
       color: var(--ss-text-4);
       text-transform: uppercase;
@@ -6985,7 +6994,7 @@
       background: rgba(245, 158, 11, 0.12);
       border: 1px solid rgba(245, 158, 11, 0.34);
       color: #FBBF24;
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 800;
       letter-spacing: 0.45px;
       text-transform: uppercase;
@@ -7880,7 +7889,7 @@
     }
     .lp-ring-unit {
       display: block;
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 800;
       color: var(--ss-text-3);
       letter-spacing: 0.4px;
@@ -8831,7 +8840,7 @@
       align-items: center;
       justify-content: center;
       gap: 3px;
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 800;
       color: var(--ss-text-3);
       line-height: 1;
@@ -12182,7 +12191,7 @@
       color: var(--ss-text);
       display: inline-grid;
       place-items: center;
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 900;
       flex-shrink: 0;
     }
@@ -12471,7 +12480,7 @@
       right: 7px !important;
       min-width: 15px !important;
       height: 15px !important;
-      font-size: 9px !important;
+      font-size: 10px !important;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
     }
     @media (min-width: 520px) {
@@ -13106,7 +13115,7 @@ button:active:not(:disabled),
 .sf-live-pause-badge {
   margin-top: 2px;
   padding: 2px 6px !important;
-  font-size: 9px !important;
+  font-size: 10px !important;
   letter-spacing: 0.3px;
   border-radius: 6px !important;
   background: rgba(245, 158, 11, 0.14) !important;
@@ -13738,7 +13747,7 @@ button:active:not(:disabled),
   flex-shrink: 0;
 }
 .sh-cp-status-pill .sh-st-caret {
-  font-size: 9px;
+  font-size: 10px;
   opacity: 0.8;
 }
 .sh-cp-status-pill.is-active {
@@ -14639,7 +14648,7 @@ button, input, select, textarea {
 .an-app-title,
 .pl-app-title,
 .nw-app-title {
-  font-size: 21px !important;
+  font-size: 20px !important;
   font-weight: 800 !important;
   letter-spacing: -0.02em !important;
   line-height: 1.15 !important;
@@ -15055,7 +15064,7 @@ button, input, select, textarea {
   background: linear-gradient(90deg, var(--ss-green), var(--ss-green-bright));
 }
 .sf-day-num {
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 900;
   letter-spacing: -0.5px;
   color: var(--ss-text);
@@ -15124,7 +15133,7 @@ button, input, select, textarea {
   background: rgba(255, 255, 255, 0.045);
   border: 1px solid rgba(148, 163, 184, 0.15);
   color: var(--ss-text-2);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -15522,4 +15531,237 @@ body.ss-tab-hidden *::after {
   #gsInput.gs-input {
     font-size: 16px !important;
   }
+}
+
+/* ============================================================================
+   V100 - POLIMENTO PROFISSIONAL: ICONES VETORIAIS, ESTADOS PADRONIZADOS
+   ============================================================================ */
+.ico-xs {
+  width: 11px;
+  height: 11px;
+  vertical-align: -1px;
+}
+.ico-fill {
+  fill: currentColor;
+  stroke: none;
+}
+.ss-dot-inline {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: 0;
+}
+
+/* Triangulo de variacao desenhado em CSS (sem glifo Unicode) */
+.sh-pm-val .sh-pm-tri {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-bottom: 6px solid currentColor;
+  font-size: 0 !important;
+  line-height: 0;
+  color: #2BB673;
+  transform: translateY(-1px);
+  flex-shrink: 0;
+}
+
+/* Icones dentro de badges, botoes e pills */
+.tr-fs-tg-dot svg {
+  width: 10px;
+  height: 10px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+.tr-fs-toggle-card.active .tr-fs-tg-dot svg {
+  opacity: 1;
+  transform: scale(1);
+}
+.tk-leg-status-dot .ico,
+.tk-leg-status-dot svg {
+  width: 11px;
+  height: 11px;
+  display: block;
+  vertical-align: 0;
+}
+.tk-leg-status-dot .ss-dot-inline {
+  width: 7px;
+  height: 7px;
+}
+.an-key-status-pill .ico {
+  vertical-align: -1px;
+}
+.an-key-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.sh-cp-status-pill .sh-st-caret {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10px;
+  opacity: 0.8;
+}
+.sh-cp-status-pill .sh-st-caret .ico {
+  width: 11px;
+  height: 11px;
+  vertical-align: 0;
+}
+.tm-tile-fav-dot .ico {
+  width: 11px;
+  height: 11px;
+  display: block;
+  vertical-align: 0;
+}
+.sh-cp-status-pill .sh-st-dot {
+  background: currentColor;
+}
+.nw-x-verified .ico {
+  width: 11px;
+  height: 11px;
+  display: block;
+  vertical-align: 0;
+  stroke-width: 2.4;
+}
+.tk-legs-progress-pill .ico,
+.md-p6-grow .ico,
+.md-p6-back-btn .ico,
+.tm-roster-quick .ico,
+.tm-rstat-empty .ico,
+.sh-gd-head .ico {
+  width: 11px;
+  height: 11px;
+  vertical-align: -1px;
+}
+.tm-live-open-btn .ico {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+}
+.an-key-edit-btn .ico,
+.an-key-status-pill .ico {
+  stroke-width: 2;
+}
+.nw-x-ext-pill .ico,
+.nw-reader-ext-btn .ico {
+  stroke-width: 2.2;
+}
+.ss-state-ico .ico-fill {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* Estados vazios / erro / indisponivel unificados */
+.ss-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 30px 18px;
+  text-align: center;
+  color: var(--ss-text-3);
+}
+.ss-state-ico {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 2px;
+  background: rgba(52, 211, 153, 0.10);
+  border: 1px solid rgba(52, 211, 153, 0.26);
+  color: #34D399;
+}
+.ss-state-ico .ico {
+  width: 20px;
+  height: 20px;
+  vertical-align: 0;
+}
+.ss-state-title {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--ss-text);
+}
+.ss-state-text {
+  max-width: 310px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--ss-text-3);
+}
+.ss-state-action {
+  margin-top: 7px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(52, 211, 153, 0.40);
+  background: rgba(16, 185, 129, 0.14);
+  color: #6EE7B7;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.14s ease, background 0.16s ease;
+}
+.ss-state-action:active {
+  transform: scale(0.96);
+  background: rgba(16, 185, 129, 0.22);
+}
+.ss-state-error .ss-state-ico {
+  background: rgba(248, 113, 113, 0.10);
+  border-color: rgba(248, 113, 113, 0.28);
+  color: #F87171;
+}
+.ss-state-compact {
+  padding: 18px 12px;
+  gap: 4px;
+}
+.ss-state-compact .ss-state-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+}
+.ss-state-compact .ss-state-ico .ico {
+  width: 17px;
+  height: 17px;
+}
+.ss-state-compact .ss-state-title {
+  font-size: 13px;
+}
+.ss-state-compact .ss-state-text {
+  font-size: 12px;
+}
+.ss-state-grid {
+  grid-column: 1 / -1;
+}
+.ac-item .ss-state {
+  padding: 14px 10px;
+}
+.ac-item.ac-empty {
+  padding: 0;
+  cursor: default;
+}
+.ac-item.ac-empty:hover,
+.ac-item.ac-empty:active {
+  background: transparent;
+}
+.tk-empty-pro .ss-state,
+.card .ss-state {
+  padding-left: 14px;
+  padding-right: 14px;
 }
