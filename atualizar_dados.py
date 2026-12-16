@@ -433,7 +433,7 @@ def build_trends():
 
 
 # ==============================================================================
-# 3) NEWS.JSON (UnderdogNBA 24h + Notícias NBA + Lesões oficiais)
+# 3) NEWS.JSON (Fonte única ESPN: notícias NBA + lesões oficiais)
 # ==============================================================================
 def parse_pub_ts(pub_str: str) -> int:
     if not pub_str:
@@ -451,83 +451,13 @@ def parse_pub_ts(pub_str: str) -> int:
 
 
 def build_news():
-    print("[News] Coletando @UnderdogNBA (24h), notícias NBA e lesões...")
-    now_ms = int(datetime.datetime.now(datetime.timezone.utc).timestamp() * 1000)
-    max_age_ms = 24 * 3600 * 1000
+    print("[News] Coletando notícias da ESPN e lesões oficiais...")
 
-    underdog_map = {}
-
-    def add_ud(uid, text, pub_str, url, image=""):
-        clean = re.sub(r"\s*https?://t\.co/\S+", "", strip_html(text), flags=re.I)
-        clean = re.sub(r"^RT\s+@\w+:\s*", "", clean, flags=re.I).strip()
-        if len(clean) < 6:
-            return
-        ts = parse_pub_ts(pub_str)
-        if not ts or (now_ms - ts) > max_age_ms or (now_ms - ts) < -300000:
-            return
-        k = norm_name(clean)[:72]
-        if not k or k in underdog_map:
-            return
-        underdog_map[k] = {
-            "id": str(uid or f"ud:{ts}"),
-            "headline": clean,
-            "description": "",
-            "published": datetime.datetime.fromtimestamp(ts / 1000, tz=datetime.timezone.utc).isoformat(),
-            "_ts": ts,
-            "image": image or "",
-            "url": url if (url and url.startswith("http")) else "https://x.com/UnderdogNBA",
-            "source": "@UnderdogNBA",
-            "isNativePt": False,
-            "isTweet": True,
-        }
-
-    # Fonte 1: Perfis abertos no Bluesky (Underdog + FantasyLabs + Injury Report + Shams)
-    bsky_actors = [
-        ("underdognba.bsky.social", 2),
-        ("underdog-nba.bsky.social", 2),
-        ("fantasylabsnba.bsky.social", 1),
-        ("nbainjuryreport.bsky.social", 1),
-        ("shamscharania.bsky.social", 1),
-    ]
-    for actor, max_pages in bsky_actors:
-        cursor = ""
-        for _ in range(max_pages):
-            qs = f"actor={urllib.parse.quote(actor)}&filter=posts_no_replies&limit=100" + (f"&cursor={urllib.parse.quote(cursor)}" if cursor else "")
-            try:
-                data = http_get_json(f"https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?{qs}", timeout=8, retries=0)
-                feed = data.get("feed") or []
-                if not feed:
-                    break
-                oldest = now_ms
-                for entry in feed:
-                    post = entry.get("post") or {}
-                    rec = post.get("record") or {}
-                    txt = rec.get("text") or ""
-                    pub = rec.get("createdAt") or post.get("indexedAt") or ""
-                    ts = parse_pub_ts(pub)
-                    if ts and ts < oldest:
-                        oldest = ts
-                    embed = post.get("embed") or {}
-                    imgs = embed.get("images") or (embed.get("media") or {}).get("images") or []
-                    img = (imgs[0].get("thumb") or imgs[0].get("fullsize") or "") if imgs else ""
-                    rkey = str(post.get("uri") or "").split("/")[-1]
-                    purl = f"https://bsky.app/profile/{actor}/post/{rkey}" if rkey else "https://x.com/UnderdogNBA"
-                    add_ud(post.get("cid") or post.get("uri"), txt, pub, purl, img)
-                cursor = data.get("cursor") or ""
-                if not cursor or (now_ms - oldest) > max_age_ms:
-                    break
-            except Exception:
-                break
-
-    # A antiga Fonte 2 (timeline de perfil da FxTwitter em /2/profile/.../statuses)
-    # foi descontinuada pelo servico (HTTP 404) e removida; os posts de X/Underdog
-    # seguem apenas pelos espelhos publicos do Bluesky acima.
-
-    # Notícias NBA (GE + ESPN)
+    # Fonte única: ESPN (notícias NBA + relatório oficial de lesões)
     articles = []
     seen_art = set()
 
-    def add_art(aid, headline, desc, pub_str, url, image, source, is_pt):
+    def add_art(aid, headline, desc, pub_str, url, image):
         hl = strip_html(headline)
         if len(hl) < 8:
             return
@@ -544,43 +474,17 @@ def build_news():
             "_ts": ts,
             "image": image or "",
             "url": url or "",
-            "source": source,
-            "isNativePt": is_pt,
+            "source": "ESPN",
+            "isNativePt": False,
         })
 
     try:
-        ge_xml = http_get_text("https://pox.globo.com/rss/ge/basquete/nba/", timeout=10)
-        root = ET.fromstring(ge_xml)
-        for item in root.findall(".//item")[:20]:
-            title = item.findtext("title") or ""
-            desc = item.findtext("description") or ""
-            link = item.findtext("link") or ""
-            pub = item.findtext("pubDate") or ""
-            m_img = re.search(r'<img[^>]+src=["\']([^"\']+)["\']', desc, re.I)
-            add_art(link or title, title, desc, pub, link, m_img.group(1) if m_img else "", "ge.globo", True)
-    except Exception:
-        pass
-
-    try:
-        espn_news = http_get_json("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/news?limit=20", timeout=10)
+        espn_news = http_get_json("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/news?limit=40", timeout=10)
         for a in (espn_news.get("articles") or []):
             imgs = a.get("images") or []
             img = imgs[0].get("url", "") if imgs else ""
             link = ((a.get("links") or {}).get("web") or {}).get("href") or ""
-            add_art(a.get("id") or link, a.get("headline") or "", a.get("description") or "", a.get("published") or "", link, img, "ESPN", False)
-    except Exception:
-        pass
-
-    # Fonte extra de notícias/lesões: Rotowire NBA RSS (sem depender do X)
-    try:
-        rw_xml = http_get_text("https://www.rotowire.com/rss/news.php?sport=NBA", timeout=10, retries=1)
-        rw_root = ET.fromstring(rw_xml)
-        for item in rw_root.findall(".//item")[:25]:
-            title = item.findtext("title") or ""
-            desc = item.findtext("description") or ""
-            link = item.findtext("link") or ""
-            pub = item.findtext("pubDate") or ""
-            add_art(link or title, title, desc, pub, link, "", "Rotowire", False)
+            add_art(a.get("id") or link, a.get("headline") or "", a.get("description") or "", a.get("published") or "", link, img)
     except Exception:
         pass
 
@@ -614,23 +518,15 @@ def build_news():
     except Exception:
         pass
 
-    # Os posts coletados em underdog_map precisam ir para o JSON
-    # (antes ficavam só na memória e o news.json saía com underdog vazio).
-    underdog_list = sorted(
-        underdog_map.values(),
-        key=lambda x: x.get("_ts") or 0,
-        reverse=True,
-    )[:80]
-    for _ud in underdog_list:
-        _ud.pop("_ts", None)
     articles.sort(key=lambda x: x["_ts"], reverse=True)
 
+    # "underdog" permanece vazio por compatibilidade de schema (fonte removida).
     write_json("news.json", {
         "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        "underdog_count": len(underdog_list),
+        "underdog_count": 0,
         "articles_count": len(articles[:45]),
         "injuries_count": len(injuries_list),
-        "underdog": underdog_list,
+        "underdog": [],
         "articles": articles[:45],
         "injuries": injuries_list,
     })

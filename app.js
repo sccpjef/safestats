@@ -1207,14 +1207,15 @@
 
 
 
-  // ===== V51: NOTÍCIAS RÁPIDAS + X (@UNDERDOGNBA) ESTRITO 24H EM PT-BR =====
+  // ===== NOTÍCIAS RÁPIDAS (Fonte única: ESPN) =====
   let __gmActiveSubtab = "games";
   let __nwActiveCat = "all";
   let __nwInjScope = "today";
   let __nwInjStatusFilter = "all";
   const __nwCachedBoot = __ssSmartCache.get("news_bundle", 3 * 3600 * 1000);
-  let __nwArticles = Array.isArray(__nwCachedBoot?.articles) ? __nwCachedBoot.articles : [];
-  let __nwUnderdogPosts = Array.isArray(__nwCachedBoot?.underdog) ? __nwCachedBoot.underdog : [];
+  // Fonte única de notícias: ESPN (artigos + lesões oficiais). Itens antigos de outras fontes são descartados.
+  let __nwArticles = (Array.isArray(__nwCachedBoot?.articles) ? __nwCachedBoot.articles : [])
+    .filter(a => a && a.headline && /espn/i.test(String(a.source || "ESPN")));
   let __nwInjuriesList = Array.isArray(__nwCachedBoot?.injuries) ? __nwCachedBoot.injuries : [];
   let __nwLastFetchTs = 0;
   let __nwLoading = false;
@@ -1248,13 +1249,6 @@
   try {
     const savedPt = JSON.parse(localStorage.getItem("ss_news_pt_cache_v2") || "{}");
     if (savedPt && typeof savedPt === "object") __nwPtCache = savedPt;
-  } catch (_) {}
-
-  try {
-    const savedUd = JSON.parse(localStorage.getItem("ss_underdog_posts_v1") || "null");
-    if (Array.isArray(savedUd) && savedUd.length > 0) {
-      __nwUnderdogPosts = __nwFilterFreshUnderdogPosts(savedUd);
-    }
   } catch (_) {}
 
   function __saveNewsPtCache() {
@@ -1440,10 +1434,6 @@
       seenKeys.add(k);
       jobs.push({ text: clean, force });
     };
-
-    __nwFilterFreshUnderdogPosts(__nwUnderdogPosts).slice(0, 120).forEach(tw => {
-      enqueue(tw.headline, true);
-    });
 
     __nwArticles.slice(0, 18).forEach(a => {
       enqueue(a.headline, false);
@@ -1872,8 +1862,6 @@
     const box = $("newsFeedContainer");
     if (!box) return;
 
-    const freshTweets = [];
-    __nwUnderdogPosts = [];
     if (__nwActiveCat === "underdog") __nwActiveCat = "all";
 
     const { items: injItems, hasSlate, todayOutCount } = __getTodayInjuryItems();
@@ -1883,58 +1871,13 @@
       injBadge.textContent = String(todayOutCount);
       injBadge.style.display = todayOutCount > 0 ? "inline-block" : "none";
     }
-    const xBadge = $("nwXCntBadge");
-    if (xBadge) {
-      xBadge.textContent = String(freshTweets.length);
-      xBadge.style.display = freshTweets.length > 0 ? "inline-block" : "none";
-    }
     const alertDot = $("gmNewsAlertDot");
     if (alertDot) {
-      alertDot.classList.toggle("show", todayOutCount > 0 || __nwArticles.length > 0 || freshTweets.length > 0);
+      alertDot.classList.toggle("show", todayOutCount > 0 || __nwArticles.length > 0);
     }
 
-    if (__nwLoading && !__nwArticles.length && !freshTweets.length && !__nwInjuriesList.length) {
-      box.innerHTML = __ssSkeleton("list", "Carregando notícias em português e alertas de hoje...");
-      return;
-    }
-
-    if (__nwActiveCat === "underdog") {
-      const profileBar = `
-        <div class="nw-x-profile-bar">
-          <div class="nw-x-profile-left">
-            <div class="nw-x-av" aria-hidden="true">${__NW_X_SVG}</div>
-            <div style="min-width:0;">
-              <div class="nw-x-pname"><span>Underdog NBA</span><span class="nw-x-verified" aria-hidden="true">${ICO.verified}</span></div>
-              <div class="nw-x-psub">@UnderdogNBA • Últimas 24h em PT-BR</div>
-            </div>
-          </div>
-          <a class="nw-x-ext-pill" href="https://x.com/UnderdogNBA" target="_blank" rel="noopener noreferrer">Abrir no X ${ICO.arrowUpRight}</a>
-        </div>
-      `;
-
-      if (!freshTweets.length) {
-        box.innerHTML = profileBar + (__nwLoading
-          ? __ssSkeleton("list", "Buscando tweets das últimas 24h do @UnderdogNBA...")
-          : `<div class="card">${__ssState({
-              icon: "inbox",
-              title: "Sem tweets por agora",
-              text: "Nenhum tweet do @UnderdogNBA nas últimas 24 horas (ou aguardando conexão).",
-              action: "refresh-news",
-              actionLabel: "Atualizar"
-            })}</div>`);
-        return;
-      }
-
-      box.innerHTML = profileBar + `<div class="nw-list">` + freshTweets.map((tw, idx) => __nwBuildTweetCardHtml(tw, idx)).join("") + `</div>`;
-      box.querySelectorAll("button[data-nw-art]").forEach(btn => {
-        btn.onclick = () => {
-          const tw = freshTweets[Number(btn.dataset.nwArt)];
-          if (tw) {
-            if (typeof __tapHaptic === "function") __tapHaptic(6);
-            __openNewsReader(tw);
-          }
-        };
-      });
+    if (__nwLoading && !__nwArticles.length && !__nwInjuriesList.length) {
+      box.innerHTML = __ssSkeleton("list", "Carregando notícias da ESPN e alertas de hoje...");
       return;
     }
 
@@ -2024,18 +1967,13 @@
     }
 
     let combinedFeed = [];
-    if (__nwActiveCat === "all") {
-      combinedFeed = [...freshTweets.slice(0, 15), ...__nwArticles]
-        .sort((a, b) => (b._ts || 0) - (a._ts || 0));
-    } else if (__nwActiveCat === "market") {
-      combinedFeed = [
-        ...freshTweets.filter(t => t._cat?.key === "market" || t._cat?.key === "injury" || t._cat?.key === "lineup"),
-        ...__nwArticles.filter(a => a._cat?.key === "market" || a._cat?.key === "injury")
-      ].sort((a, b) => (b._ts || 0) - (a._ts || 0));
+    const sortedArticles = [...__nwArticles].sort((a, b) => (b._ts || 0) - (a._ts || 0));
+    if (__nwActiveCat === "market") {
+      combinedFeed = sortedArticles.filter(a => a._cat?.key === "market" || a._cat?.key === "injury");
+    } else if (__nwActiveCat === "news") {
+      combinedFeed = sortedArticles.filter(a => a._cat?.key === "news");
     } else {
-      combinedFeed = __nwArticles
-        .filter(a => a._cat?.key === "news")
-        .sort((a, b) => (b._ts || 0) - (a._ts || 0));
+      combinedFeed = sortedArticles;
     }
 
     let outHtml = "";
@@ -2102,9 +2040,6 @@
       if (combinedFeed.length > startIdx) {
         outHtml += `<div class="nw-list">` + combinedFeed.slice(startIdx).map((art, offset) => {
           const idx = startIdx + offset;
-          if (art.isTweet) {
-            return __nwBuildTweetCardHtml(art, idx);
-          }
           const disp = __nwGetDisplayText(art);
           const cat = art._cat || { label: "Rodada", cls: "" };
           const ago = __nwTimeAgoPt(art._ts || art.published);
@@ -2165,7 +2100,7 @@
   async function __loadNewsFeed(force = false) {
     const now = Date.now();
     if (__nwLoading) return;
-    if (!force && __nwLastFetchTs > 0 && (now - __nwLastFetchTs) < 120000 && (__nwArticles.length || __nwUnderdogPosts.length || __nwInjuriesList.length)) {
+    if (!force && __nwLastFetchTs > 0 && (now - __nwLastFetchTs) < 120000 && (__nwArticles.length || __nwInjuriesList.length)) {
       __renderNewsFeed();
       __nwAutoTranslatePendingContent();
       return;
@@ -2174,7 +2109,7 @@
     __nwLoading = true;
     const refBtn = $("btnRefreshNews");
     if (refBtn) { refBtn.classList.remove("is-synced-ok"); refBtn.classList.add("is-spinning"); }
-    if (!__nwArticles.length && !__nwUnderdogPosts.length && !__nwInjuriesList.length) {
+    if (!__nwArticles.length && !__nwInjuriesList.length) {
       __renderNewsFeed();
     }
 
@@ -2203,32 +2138,24 @@
       }
     };
 
-    const applyUnderdogBatch = (posts) => {
-      if (Array.isArray(posts) && posts.length > 0) {
-        __nwUnderdogPosts = __nwFilterFreshUnderdogPosts(posts);
-        __saveUnderdogCache(__nwUnderdogPosts);
-        paintIfVisible();
-        __nwAutoTranslatePendingContent();
-      }
-    };
     const pPreloadedNews = (async () => {
       try {
         const res = await fetch(`./news.json?_t=${Date.now()}`, { cache: "no-store" });
         if (!res.ok) return;
         const data = await res.json();
-        if (Array.isArray(data?.underdog) && data.underdog.length > 0) {
-          const rebuilt = data.underdog.map(u => __nwBuildUnderdogItem({
-            id: u.id, text: u.headline, published: u.published, url: u.url, image: u.image
-          })).filter(Boolean);
-          if (rebuilt.length) applyUnderdogBatch(rebuilt);
-        }
         if (Array.isArray(data?.articles) && data.articles.length > 0) {
-          const rebuiltArt = data.articles.map(a => ({
-            ...a,
-            _cat: typeof __nwClassifyArticle === "function" ? __nwClassifyArticle(a) : "geral",
-            _teams: typeof __nwExtractTeamsFromArticle === "function" ? __nwExtractTeamsFromArticle(a) : []
-          }));
-          pushAndSyncArticles(rebuiltArt);
+          // Aceita apenas artigos com fonte ESPN (ignora GE, Rotowire e Underdog de news.json antigos).
+          const rebuiltArt = data.articles
+            .filter(a => a && a.headline && /espn/i.test(String(a.source || "")))
+            .map(a => ({
+              ...a,
+              source: "ESPN",
+              isNativePt: Boolean(a.isNativePt),
+              isTweet: false,
+              _cat: typeof __nwClassifyArticle === "function" ? __nwClassifyArticle(a) : "geral",
+              _teams: typeof __nwExtractTeamsFromArticle === "function" ? __nwExtractTeamsFromArticle(a) : []
+            }));
+          if (rebuiltArt.length) pushAndSyncArticles(rebuiltArt);
         }
         if (Array.isArray(data?.injuries) && data.injuries.length > 0 && !__nwInjuriesList.length) {
           __nwInjuriesList = data.injuries;
@@ -2247,16 +2174,14 @@
         const tsNw = __formatShortBrtTs(data?.updated_at);
         __markDataSync(data?.updated_at);
         if (tsNw && $("nwFeedSubKicker") && !__nwLastFetchTs) {
-          $("nwFeedSubKicker").textContent = `NBA • Radar e Lesões • ${tsNw}`;
+          $("nwFeedSubKicker").textContent = `ESPN • Notícias e Lesões • ${tsNw}`;
         }
       } catch (_) {}
     })();
 
-    const pUnderdog = __nwFetchUnderdogTweets(applyUnderdogBatch).then(applyUnderdogBatch).catch(() => {});
-
-    // ge.globo é bloqueado por CORS no navegador; as matérias chegam pelo news.json.
+    // RSS oficial da ESPN Brasil (fonte ESPN)
     const pBrRss = __nwFetchRssXml("/api/espn-br/espn/rss/nba/news", "https://www.espn.com.br/espn/rss/nba/news", 3800).then(nodes => {
-      if (nodes.length) pushAndSyncArticles(__nwParseRssNodes(nodes, "NBA Brasil"));
+      if (nodes.length) pushAndSyncArticles(__nwParseRssNodes(nodes, "ESPN"));
     }).catch(() => {});
 
     const pPtApi = __nwFetchJsonFast(
@@ -2282,7 +2207,7 @@
           _ts: pubTs || 0,
           image: bestImg,
           url: webUrl,
-          source: nativePt ? "NBA Brasil" : "Radar NBA",
+          source: "ESPN",
           isNativePt: nativePt,
           isTweet: false,
           categories: a.categories || []
@@ -2342,17 +2267,16 @@
     }).catch(() => {});
 
     try {
-      await Promise.allSettled([pUnderdog, pBrRss, pPtApi, pInj]);
+      await Promise.allSettled([pBrRss, pPtApi, pInj]);
       __nwLastFetchTs = Date.now();
-      if (__nwArticles.length || __nwUnderdogPosts.length || __nwInjuriesList.length) {
+      if (__nwArticles.length || __nwInjuriesList.length) {
         __ssSmartCache.set("news_bundle", {
           articles: __nwArticles.slice(0, 35),
-          underdog: __nwUnderdogPosts.slice(0, 35),
           injuries: __nwInjuriesList.slice(0, 60)
         });
       }
       const nowStr = new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
-      if ($("nwFeedSubKicker")) $("nwFeedSubKicker").textContent = `NBA Brasil • Lesões Oficiais • ${nowStr}`;
+      if ($("nwFeedSubKicker")) $("nwFeedSubKicker").textContent = `ESPN • Notícias e Lesões • ${nowStr}`;
     } finally {
       __nwLoading = false;
       if (refBtn) {
@@ -2407,7 +2331,7 @@
     $("btnRefreshNews").onclick = async () => {
       if (typeof __tapHaptic === "function") __tapHaptic(6);
       await __loadNewsFeed(true);
-      showToast("Notícias e @UnderdogNBA atualizados!");
+      showToast("Notícias da ESPN atualizadas!");
     };
   }
   if ($("btnCloseNewsReader")) {
