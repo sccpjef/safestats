@@ -12,7 +12,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: safestats-daily-data
+  # Mesmo grupo de update-news.yml: evita commits simultaneos em main.
+  group: safestats-data-write
   cancel-in-progress: false
 
 jobs:

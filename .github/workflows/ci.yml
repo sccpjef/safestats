@@ -21,6 +21,14 @@ jobs:
       - name: Baixar repositorio
         uses: actions/checkout@v5
 
+      - name: Configurar Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Rodar testes do pipeline
+        run: python3 -m unittest discover -s tests -v
+
       - name: Configurar Node
         uses: actions/setup-node@v4
         with:
