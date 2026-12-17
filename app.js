@@ -9009,6 +9009,23 @@
         const homeT = getTeamByAbbr(home?.team?.abbreviation) || findTeamInText(home?.team?.displayName);
         const matchLabel = `${away?.team?.abbreviation || ''} ${away?.score || 0}–${home?.score || 0} ${home?.team?.abbreviation || ''}`;
 
+        // Fallback leve por substituições no play-by-play caso a ESPN omita row.active
+        const subStatusByName = {};
+        if (state === "in" && Array.isArray(sum.plays) && sum.plays.length) {
+          for (let pi = sum.plays.length - 1; pi >= 0; pi--) {
+            const pl = sum.plays[pi];
+            const txt = String(pl?.text || "");
+            if (!txt || !/enters the game for/i.test(txt)) continue;
+            const m = txt.match(/^(.+?)\s+enters the game for\s+(.+?)\.?$/i);
+            if (!m) continue;
+            const inKey = normName(m[1]);
+            const outKey = normName(m[2]);
+            if (inKey && !(inKey in subStatusByName)) subStatusByName[inKey] = true;
+            if (outKey && !(outKey in subStatusByName)) subStatusByName[outKey] = false;
+          }
+        }
+        const isHalftimeOrBreak = /halftime|intervalo|end of/i.test(String(clock || ""));
+
         const playersBlocks = sum.boxscore?.players || [];
         playersBlocks.forEach(teamBlk => {
           const statGroup = teamBlk.statistics?.[0];
@@ -9041,6 +9058,17 @@
             if (!name) return;
             const st = row.stats || [];
             const dnp = Boolean(row.didNotPlay) || st.length === 0;
+            const pKeyRaw = normName(name);
+            let onCourt = null;
+            if (state === "in" && !isHalftimeOrBreak) {
+              if (typeof row.active === "boolean") {
+                onCourt = row.active;
+              } else if (dnp) {
+                onCourt = false;
+              } else if (pKeyRaw in subStatusByName) {
+                onCourt = subStatusByName[pKeyRaw];
+              }
+            }
             const pts = dnp ? 0 : (parseInt(st[idxPts] || 0, 10) || 0);
             const reb = dnp ? 0 : (parseInt(st[idxReb] || 0, 10) || 0);
             const ast = dnp ? 0 : (parseInt(st[idxAst] || 0, 10) || 0);
@@ -9057,6 +9085,7 @@
               gameStartTs: Number.isFinite(evStartTs) ? evStartTs : 0,
               name,
               dnp,
+              onCourt,
               min: dnp ? "0" : (st[idxMin] || "0"),
               pts, reb, ast, two, three,
               fgm: fgParts[0] || 0,
@@ -9259,6 +9288,7 @@
     return {
       val, pts: ptsN, reb: rebN, ast: astN,
       clock: rec.gameClock, state: rec.gameState, matchLabel: rec.matchLabel, min: rec.min,
+      onCourt: typeof rec.onCourt === "boolean" ? rec.onCourt : null,
       awayAbbr: rec.awayAbbr, homeAbbr: rec.homeAbbr, awayName: rec.awayName, homeName: rec.homeName
     };
   }
@@ -9618,7 +9648,7 @@
               <div class="leg-top-row">
                 <div style="min-width:0; flex:1;">
                   <div style="font-size:11px; color:var(--muted); margin-bottom:2px;">${cleanMarket}</div>
-                  <div style="font-size:13px; font-weight:800; color:var(--text);">${lg.player}</div>
+                  <div class="tk-leg-player-row">${lg.player}${(live && live.state === "in" && live.onCourt === false) ? '<span class="tk-bench-dot" title="No banco" aria-label="No banco"></span>' : ''}</div>
                 </div>
                 ${statusDotHtml}
               </div>
