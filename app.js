@@ -1212,7 +1212,8 @@
   let __nwActiveCat = "all";
   let __nwInjScope = "today";
   let __nwInjStatusFilter = "all";
-  const __nwCachedBoot = __ssSmartCache.get("news_bundle", 3 * 3600 * 1000);
+  const __NW_CACHE_KEY = "news_bundle_v3";
+  const __nwCachedBoot = __ssSmartCache.get(__NW_CACHE_KEY, 3 * 3600 * 1000);
   // Fonte única de notícias: ESPN (artigos + lesões oficiais). Itens antigos de outras fontes são descartados.
   let __nwArticles = (Array.isArray(__nwCachedBoot?.articles) ? __nwCachedBoot.articles : [])
     .filter(a => a && a.headline && /espn/i.test(String(a.source || "ESPN")));
@@ -1657,20 +1658,15 @@
       const description = /^(null|undefined|nan)$/i.test(_cleanDesc) ? "" : _cleanDesc;
       const url = (n.querySelector("link")?.textContent || "").trim();
       const pubRaw = (n.querySelector("pubDate")?.textContent || "").trim();
-      const pubTs = pubRaw ? new Date(pubRaw).getTime() : 0;
-      const nowTs = Date.now();
-      // O RSS da ESPN Brasil às vezes carimba vários itens antigos com a hora de atualização do feed
-      // (timestamp no futuro). Sem a data real, descartamos o item para não exibir notícia velha como "agora".
-      if (pubTs > nowTs + 5 * 60 * 1000) continue;
-      const hasValidPub = pubTs > 0 && !Number.isNaN(pubTs);
-      const published = hasValidPub ? new Date(pubTs).toISOString() : "";
+      const pubTs = __nwParsePubTs(pubRaw);
+      const published = pubTs ? new Date(pubTs).toISOString() : "";
 
       const item = {
         id: url || `${sourceLabel}:${headline}`,
         headline,
         description,
         published,
-        _ts: hasValidPub ? pubTs : 0,
+        _ts: pubTs || 0,
         image,
         url,
         source: sourceLabel,
@@ -1682,17 +1678,81 @@
       item._teams = __nwExtractTeamsFromArticle(item);
       out.push(item);
     }
-    return out;
+    return __nwSanitizeBatchTimestamps(out);
+  }
+
+  const __NW_MAX_FUTURE_MS = 2 * 60 * 1000;
+  const __NW_SUSPECT_NOW_MS = 10 * 60 * 1000;
+
+  function __nwParsePubTs(val, nowMs = Date.now()) {
+    if (!val) return 0;
+    let ts = 0;
+    if (typeof val === "number") {
+      ts = Number.isFinite(val) ? val : 0;
+    } else {
+      const raw = String(val).trim();
+      if (!raw) return 0;
+      if (/^\d{10,13}$/.test(raw)) {
+        const n = Number(raw);
+        ts = raw.length === 10 ? n * 1000 : n;
+      } else {
+        ts = Date.parse(raw);
+      }
+    }
+    if (!ts || !Number.isFinite(ts) || ts <= 0) return 0;
+    // Ignora datas no futuro (> 2 min), que antes viravam "agora" e travavam no topo.
+    if (ts > nowMs + __NW_MAX_FUTURE_MS) return 0;
+    return ts;
+  }
+
+  function __nwSanitizeBatchTimestamps(items, nowMs = Date.now()) {
+    if (!Array.isArray(items) || !items.length) return [];
+    const exactSecCounts = new Map();
+    const bareMinCounts = new Map();
+    for (const it of items) {
+      if (!it || !it._ts) continue;
+      const secKey = Math.floor(it._ts / 1000);
+      exactSecCounts.set(secKey, (exactSecCounts.get(secKey) || 0) + 1);
+      if (!it.image && !it.description) {
+        const minKey = Math.floor(it._ts / 60000);
+        bareMinCounts.set(minKey, (bareMinCounts.get(minKey) || 0) + 1);
+      }
+    }
+    for (const it of items) {
+      if (!it) continue;
+      const isHeadlineNews = /^headlinenews$/i.test(String(it._rawType || ""));
+      const isBare = !it.image && !it.description;
+      const ts = __nwParsePubTs(it._ts, nowMs);
+      // Manchetes curtas sem foto e sem resumo (ticker/fixadas da ESPN BR) recebem
+      // carimbos falsos de geração do feed (agora, 1h, etc.) e não têm data real.
+      let dropTs = !ts || isHeadlineNews || isBare;
+      if (!dropTs) {
+        const ageMs = nowMs - ts;
+        const secDup = exactSecCounts.get(Math.floor(ts / 1000)) || 0;
+        const bareMinDup = isBare ? (bareMinCounts.get(Math.floor(ts / 60000)) || 0) : 0;
+        // Manchetes curtas sem foto/resumo com horário colado no fetch (ou repetido no lote)
+        // vêm carimbadas com a hora da geração do feed pela ESPN, não com a publicação real.
+        if (isBare && (ageMs < __NW_SUSPECT_NOW_MS || bareMinDup >= 2)) dropTs = true;
+        if (secDup >= 3 && ageMs < __NW_SUSPECT_NOW_MS) dropTs = true;
+      }
+      if (dropTs) {
+        it._ts = 0;
+        it.published = "";
+      } else {
+        it._ts = ts;
+        if (!it.published) it.published = new Date(ts).toISOString();
+      }
+      if ("_rawType" in it) delete it._rawType;
+    }
+    return items;
   }
 
   function __nwTimeAgoPt(isoDate) {
     if (!isoDate) return "";
-    const ts = typeof isoDate === "number" ? isoDate : new Date(isoDate).getTime();
-    if (!ts || Number.isNaN(ts)) return "";
-    const diffMs = Date.now() - ts;
-    // Timestamp no futuro (fora de um pequeno desvio de relógio) não é confiável: não mostrar "agora".
-    if (diffMs < -5 * 60 * 1000) return "";
-    const diffSec = Math.max(0, Math.floor(diffMs / 1000));
+    const nowMs = Date.now();
+    const ts = __nwParsePubTs(isoDate, nowMs);
+    if (!ts) return "";
+    const diffSec = Math.max(0, Math.floor((nowMs - ts) / 1000));
     if (diffSec < 60) return "agora";
     const diffMin = Math.floor(diffSec / 60);
     if (diffMin < 60) return `${diffMin}m`;
@@ -1817,7 +1877,7 @@
       <div class="nw-meta-row">
         <span class="nw-tag ${cat.cls}">${cat.label}</span>
         ${ago ? `<span class="nw-time">${ago}</span>` : ""}
-        ${art.source ? `<span class="nw-time">• ${__escHtml(art.source)}</span>` : ""}
+        ${art.source ? `<span class="nw-time">${ago ? "• " : ""}${__escHtml(art.source)}</span>` : ""}
         ${teamsHtml}
       </div>
       <div class="nw-reader-title" style="${art.isTweet ? 'white-space:pre-line; font-size:16px; font-weight:800; line-height:1.45;' : ''}">${__nwEscapeHtml(disp.headline)}</div>
@@ -2034,7 +2094,7 @@
               <div class="nw-meta-row">
                 <span class="nw-tag ${heroCat.cls}">${heroCat.label}</span>
                 ${heroAgo ? `<span class="nw-time">${heroAgo}</span>` : ""}
-                ${firstItem.source ? `<span class="nw-time">• ${__escHtml(firstItem.source)}</span>` : ""}
+                ${firstItem.source ? `<span class="nw-time">${heroAgo ? "• " : ""}${__escHtml(firstItem.source)}</span>` : ""}
                 ${heroTeams}
               </div>
               <div class="nw-hero-title">${__nwEscapeHtml(heroDisp.headline)}</div>
@@ -2061,7 +2121,7 @@
                 <div class="nw-meta-row">
                   <span class="nw-tag ${cat.cls}">${cat.label}</span>
                   ${ago ? `<span class="nw-time">${ago}</span>` : ""}
-                  ${art.source ? `<span class="nw-time">• ${__escHtml(art.source)}</span>` : ""}
+                  ${art.source ? `<span class="nw-time">${ago ? "• " : ""}${__escHtml(art.source)}</span>` : ""}
                   ${tmChips}
                 </div>
                 <div class="nw-item-title">${__nwEscapeHtml(disp.headline)}</div>
@@ -2130,13 +2190,16 @@
     const mergedArticlesMap = new Map();
     const pushAndSyncArticles = (list) => {
       let added = false;
-      const maxTrustedTs = Date.now() + 5 * 60 * 1000;
       for (const art of list) {
         if (!art || !art.headline) continue;
-        // Datas no futuro são carimbos de atualização de feed, não de publicação: não usamos para ordenar.
-        if (art._ts && art._ts > maxTrustedTs) art._ts = 0;
         const k = normName(art.headline).slice(0, 64);
-        if (!k || mergedArticlesMap.has(k)) continue;
+        if (!k) continue;
+        const prev = mergedArticlesMap.get(k);
+        if (prev) {
+          const prevScore = (prev._ts > 0 ? 4 : 0) + (prev.image ? 2 : 0) + (prev.description ? 1 : 0);
+          const nextScore = (art._ts > 0 ? 4 : 0) + (art.image ? 2 : 0) + (art.description ? 1 : 0);
+          if (nextScore <= prevScore) continue;
+        }
         mergedArticlesMap.set(k, art);
         added = true;
       }
@@ -2158,14 +2221,19 @@
           // Aceita apenas artigos com fonte ESPN (ignora GE, Rotowire e Underdog de news.json antigos).
           const rebuiltArt = data.articles
             .filter(a => a && a.headline && /espn/i.test(String(a.source || "")))
-            .map(a => ({
-              ...a,
-              source: "ESPN",
-              isNativePt: Boolean(a.isNativePt),
-              isTweet: false,
-              _cat: typeof __nwClassifyArticle === "function" ? __nwClassifyArticle(a) : "geral",
-              _teams: typeof __nwExtractTeamsFromArticle === "function" ? __nwExtractTeamsFromArticle(a) : []
-            }));
+            .map(a => {
+              const ts = __nwParsePubTs(a._ts || a.published);
+              return {
+                ...a,
+                _ts: ts,
+                published: ts ? new Date(ts).toISOString() : "",
+                source: "ESPN",
+                isNativePt: Boolean(a.isNativePt),
+                isTweet: false,
+                _cat: typeof __nwClassifyArticle === "function" ? __nwClassifyArticle(a) : "geral",
+                _teams: typeof __nwExtractTeamsFromArticle === "function" ? __nwExtractTeamsFromArticle(a) : []
+              };
+            });
           if (rebuiltArt.length) pushAndSyncArticles(rebuiltArt);
         }
         if (Array.isArray(data?.injuries) && data.injuries.length > 0 && !__nwInjuriesList.length) {
@@ -2208,14 +2276,15 @@
         const headline = String(a.headline || "").trim();
         const description = String(a.description || "").trim();
         const pubRaw = a.published || a.lastModified || "";
-        const pubTs = pubRaw ? new Date(pubRaw).getTime() : 0;
+        const pubTs = __nwParsePubTs(pubRaw);
         const nativePt = !__nwLooksEnglish(headline) && !__nwLooksEnglish(description);
         const item = {
           id: String(a.dataSourceIdentifier || a.id || headline),
           headline,
           description,
-          published: pubRaw,
-          _ts: pubTs || 0,
+          published: pubTs ? new Date(pubTs).toISOString() : "",
+          _ts: pubTs,
+          _rawType: String(a.type || ""),
           image: bestImg,
           url: webUrl,
           source: "ESPN",
@@ -2227,6 +2296,7 @@
         item._teams = __nwExtractTeamsFromArticle(item);
         return item;
       });
+      __nwSanitizeBatchTimestamps(parsed);
       if (parsed.length) pushAndSyncArticles(parsed);
     }).catch(() => {});
 
@@ -2278,10 +2348,10 @@
     }).catch(() => {});
 
     try {
-      await Promise.allSettled([pBrRss, pPtApi, pInj]);
+      await Promise.allSettled([pPreloadedNews, pBrRss, pPtApi, pInj]);
       __nwLastFetchTs = Date.now();
       if (__nwArticles.length || __nwInjuriesList.length) {
-        __ssSmartCache.set("news_bundle", {
+        __ssSmartCache.set(__NW_CACHE_KEY, {
           articles: __nwArticles.slice(0, 35),
           injuries: __nwInjuriesList.slice(0, 60)
         });
@@ -8941,6 +9011,23 @@
         const homeT = getTeamByAbbr(home?.team?.abbreviation) || findTeamInText(home?.team?.displayName);
         const matchLabel = `${away?.team?.abbreviation || ''} ${away?.score || 0}–${home?.score || 0} ${home?.team?.abbreviation || ''}`;
 
+        // Fallback leve por substituições no play-by-play caso a ESPN omita row.active
+        const subStatusByName = {};
+        if (state === "in" && Array.isArray(sum.plays) && sum.plays.length) {
+          for (let pi = sum.plays.length - 1; pi >= 0; pi--) {
+            const pl = sum.plays[pi];
+            const txt = String(pl?.text || "");
+            if (!txt || !/enters the game for/i.test(txt)) continue;
+            const m = txt.match(/^(.+?)\s+enters the game for\s+(.+?)\.?$/i);
+            if (!m) continue;
+            const inKey = normName(m[1]);
+            const outKey = normName(m[2]);
+            if (inKey && !(inKey in subStatusByName)) subStatusByName[inKey] = true;
+            if (outKey && !(outKey in subStatusByName)) subStatusByName[outKey] = false;
+          }
+        }
+        const isHalftimeOrBreak = /halftime|intervalo|end of/i.test(String(clock || ""));
+
         const playersBlocks = sum.boxscore?.players || [];
         playersBlocks.forEach(teamBlk => {
           const statGroup = teamBlk.statistics?.[0];
@@ -8973,6 +9060,17 @@
             if (!name) return;
             const st = row.stats || [];
             const dnp = Boolean(row.didNotPlay) || st.length === 0;
+            const pKeyRaw = normName(name);
+            let onCourt = null;
+            if (state === "in" && !isHalftimeOrBreak) {
+              if (typeof row.active === "boolean") {
+                onCourt = row.active;
+              } else if (dnp) {
+                onCourt = false;
+              } else if (pKeyRaw in subStatusByName) {
+                onCourt = subStatusByName[pKeyRaw];
+              }
+            }
             const pts = dnp ? 0 : (parseInt(st[idxPts] || 0, 10) || 0);
             const reb = dnp ? 0 : (parseInt(st[idxReb] || 0, 10) || 0);
             const ast = dnp ? 0 : (parseInt(st[idxAst] || 0, 10) || 0);
@@ -8989,6 +9087,7 @@
               gameStartTs: Number.isFinite(evStartTs) ? evStartTs : 0,
               name,
               dnp,
+              onCourt,
               min: dnp ? "0" : (st[idxMin] || "0"),
               pts, reb, ast, two, three,
               fgm: fgParts[0] || 0,
@@ -9191,6 +9290,7 @@
     return {
       val, pts: ptsN, reb: rebN, ast: astN,
       clock: rec.gameClock, state: rec.gameState, matchLabel: rec.matchLabel, min: rec.min,
+      onCourt: typeof rec.onCourt === "boolean" ? rec.onCourt : null,
       awayAbbr: rec.awayAbbr, homeAbbr: rec.homeAbbr, awayName: rec.awayName, homeName: rec.homeName
     };
   }
@@ -9550,7 +9650,7 @@
               <div class="leg-top-row">
                 <div style="min-width:0; flex:1;">
                   <div style="font-size:11px; color:var(--muted); margin-bottom:2px;">${cleanMarket}</div>
-                  <div style="font-size:13px; font-weight:800; color:var(--text);">${lg.player}</div>
+                  <div class="tk-leg-player-row">${lg.player}${(live && live.state === "in" && live.onCourt === false) ? '<span class="tk-bench-dot" title="No banco" aria-label="No banco"></span>' : ''}</div>
                 </div>
                 ${statusDotHtml}
               </div>
@@ -11369,15 +11469,44 @@
       const idxPf = findCol((k, l) => k === "pf" || k === "fouls" || l === "pf");
       const idxPm = findCol((k, l) => k === "+/-" || k === "plusminus" || l === "+/-");
 
+      const mdSubStatusByName = {};
+      if (state === "in" && Array.isArray(sum.plays) && sum.plays.length) {
+        for (let pi = sum.plays.length - 1; pi >= 0; pi--) {
+          const pl = sum.plays[pi];
+          const txt = String(pl?.text || "");
+          if (!txt || !/enters the game for/i.test(txt)) continue;
+          const m = txt.match(/^(.+?)\s+enters the game for\s+(.+?)\.?$/i);
+          if (!m) continue;
+          const inKey = normName(m[1]);
+          const outKey = normName(m[2]);
+          if (inKey && !(inKey in mdSubStatusByName)) mdSubStatusByName[inKey] = true;
+          if (outKey && !(outKey in mdSubStatusByName)) mdSubStatusByName[outKey] = false;
+        }
+      }
+      const mdIsHalftimeOrBreak = /halftime|intervalo|end of/i.test(String(clockText || ""));
+
       const parsedRows = rows.map(r => {
         const ath = r.athlete || {};
         const st = r.stats || [];
         const dnp = Boolean(r.didNotPlay) || st.length === 0;
         const minStr = dnp ? "DNP" : (idxMin >= 0 ? (st[idxMin] || "-") : "-");
         const minNum = dnp ? -1 : (parseInt(String(minStr).split(":")[0], 10) || 0);
+        const pName = ath.displayName || ath.shortName || "Jogador";
+        const pKeyRaw = normName(pName);
+        let onCourt = null;
+        if (state === "in" && !mdIsHalftimeOrBreak) {
+          if (typeof r.active === "boolean") {
+            onCourt = r.active;
+          } else if (dnp) {
+            onCourt = false;
+          } else if (pKeyRaw in mdSubStatusByName) {
+            onCourt = mdSubStatusByName[pKeyRaw];
+          }
+        }
         return {
           id: String(ath.id || ""),
-          name: ath.displayName || ath.shortName || "Jogador",
+          name: pName,
+          onCourt,
           jersey: ath.jersey ? String(ath.jersey) : "",
           pos: ath.position?.abbreviation || "",
           posFull: ath.position?.displayName || ath.position?.name || "",
@@ -11500,7 +11629,7 @@
                     <div class="md-ath-cell" data-md-player-idx="${i}">
                       ${pr.headshot ? `<img class="md-ath-avatar" src="${pr.headshot}" alt="${ini}" onerror="this.remove();" loading="lazy" decoding="async" />` : ''}
                       <div>
-                        <div class="md-ath-name">${pr.name}</div>
+                        <div class="md-ath-name">${pr.name}${pr.onCourt === false ? '<span class="tk-bench-dot" title="No banco" aria-label="No banco"></span>' : ''}</div>
                         <div class="md-ath-meta">
                           ${pr.starter ? `<span class="md-starter-tag">TITULAR</span>` : ''}
                           <span>${pr.pos || ""}</span>

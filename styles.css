@@ -15765,3 +15765,29 @@ body.ss-tab-hidden *::after {
   padding-left: 14px;
   padding-right: 14px;
 }
+
+/* Indicador discreto de jogador no banco (bilhete ao vivo — v103) */
+.tk-leg-player-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text);
+  max-width: 100%;
+}
+.tk-bench-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #FBBF24;
+  box-shadow: 0 0 6px rgba(251, 191, 36, 0.55);
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.md-ath-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
