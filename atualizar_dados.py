@@ -438,33 +438,26 @@ def build_trends():
 def parse_pub_ts(pub_str: str) -> int:
     if not pub_str:
         return 0
-    for parser_fn in (
-        lambda s: datetime.datetime.fromisoformat(s.replace("Z", "+00:00")),
-        parsedate_to_datetime,
-    ):
-        try:
-            dt = parser_fn(str(pub_str).strip())
-            if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=datetime.timezone.utc)
-            ts = int(dt.timestamp() * 1000)
-            if ts > 0:
-                return ts
-        except Exception:
-            pass
-    return 0
+    try:
+        dt = datetime.datetime.fromisoformat(pub_str.replace("Z", "+00:00"))
+        return int(dt.timestamp() * 1000)
+    except Exception:
+        pass
+    try:
+        dt = parsedate_to_datetime(pub_str)
+        return int(dt.timestamp() * 1000)
+    except Exception:
+        return 0
 
 
 def build_news():
     print("[News] Coletando notícias da ESPN e lesões oficiais...")
-    now_ms = int(datetime.datetime.now(datetime.timezone.utc).timestamp() * 1000)
-    max_future_ms = 2 * 60 * 1000
-    suspect_now_ms = 10 * 60 * 1000
 
     # Fonte única: ESPN (notícias NBA + relatório oficial de lesões)
     articles = []
     seen_art = set()
 
-    def add_art(aid, headline, desc, pub_str, url, image, art_type=""):
+    def add_art(aid, headline, desc, pub_str, url, image):
         hl = strip_html(headline)
         if len(hl) < 8:
             return
@@ -472,21 +465,14 @@ def build_news():
         if k in seen_art:
             return
         seen_art.add(k)
-        clean_desc = strip_html(desc)[:240]
-        clean_img = image or ""
-        ts = parse_pub_ts(pub_str)
-        is_headline_only = str(art_type or "").strip().lower() == "headlinenews"
-        is_bare = (not clean_desc) and (not clean_img)
-        if ts > now_ms + max_future_ms or is_headline_only or (is_bare and ts > 0 and (now_ms - ts) < suspect_now_ms):
-            ts = 0
-        published_iso = datetime.datetime.fromtimestamp(ts / 1000, tz=datetime.timezone.utc).isoformat() if ts > 0 else ""
+        ts = parse_pub_ts(pub_str) or now_ms
         articles.append({
             "id": str(aid or k),
             "headline": hl,
-            "description": clean_desc,
-            "published": published_iso,
+            "description": strip_html(desc)[:240],
+            "published": datetime.datetime.fromtimestamp(ts / 1000, tz=datetime.timezone.utc).isoformat(),
             "_ts": ts,
-            "image": clean_img,
+            "image": image or "",
             "url": url or "",
             "source": "ESPN",
             "isNativePt": False,
@@ -498,8 +484,7 @@ def build_news():
             imgs = a.get("images") or []
             img = imgs[0].get("url", "") if imgs else ""
             link = ((a.get("links") or {}).get("web") or {}).get("href") or ""
-            pub_raw = a.get("published") or a.get("lastModified") or ""
-            add_art(a.get("id") or link, a.get("headline") or "", a.get("description") or "", pub_raw, link, img, a.get("type") or "")
+            add_art(a.get("id") or link, a.get("headline") or "", a.get("description") or "", a.get("published") or "", link, img)
     except Exception:
         pass
 
