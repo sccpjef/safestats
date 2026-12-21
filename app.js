@@ -18062,6 +18062,44 @@
       glider.setAttribute("aria-hidden", "true");
       box.insertBefore(glider, box.firstChild);
 
+      const isBottomNav = boxSel === "#ssBottomTabBar";
+      let droplet = null;
+      let dropletAnim = null;
+      let prevActiveBtn = null;
+      if (isBottomNav) {
+        droplet = document.createElement("span");
+        droplet.className = "ss-nav-droplet";
+        droplet.setAttribute("aria-hidden", "true");
+        box.appendChild(droplet);
+      }
+
+      const launchDroplet = (fromBtn, toBtn) => {
+        if (!droplet || !fromBtn || !toBtn || fromBtn === toBtn || __ssPrefersReducedMotion()) return;
+        const fx = fromBtn.offsetLeft + fromBtn.offsetWidth / 2;
+        const fy = fromBtn.offsetTop + 18;
+        const tx = toBtn.offsetLeft + toBtn.offsetWidth / 2;
+        const ty = toBtn.offsetTop + 18;
+        const dist = Math.hypot(tx - fx, ty - fy);
+        if (dist < 10) return;
+        const isVertical = Math.abs(ty - fy) > Math.abs(tx - fx);
+        const mx = isVertical ? Math.min(fx, tx) - Math.min(20, dist * 0.16) : (fx + tx) / 2;
+        const my = isVertical ? (fy + ty) / 2 : Math.min(fy, ty) - Math.min(26, Math.max(14, dist * 0.14));
+        if (dropletAnim) {
+          try { dropletAnim.cancel(); } catch (_) {}
+          dropletAnim = null;
+        }
+        if (typeof droplet.animate === "function") {
+          dropletAnim = droplet.animate(
+            [
+              { transform: `translate3d(${fx}px, ${fy}px, 0) scale(0.75)`, opacity: 0.95 },
+              { transform: `translate3d(${mx}px, ${my}px, 0) scale(1.22)`, opacity: 1, offset: 0.48 },
+              { transform: `translate3d(${tx}px, ${ty}px, 0) scale(0.55)`, opacity: 0 }
+            ],
+            { duration: 290, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+          );
+        }
+      };
+
       let wasHidden = true;
       const syncPos = (instant = false) => {
         const activeBtn = box.querySelector(`${btnSel}.active`);
@@ -18080,6 +18118,10 @@
         const x = activeBtn.offsetLeft;
         const y = activeBtn.offsetTop;
         const snap = instant || wasHidden || __ssPrefersReducedMotion();
+        if (isBottomNav && !snap && prevActiveBtn && prevActiveBtn !== activeBtn) {
+          launchDroplet(prevActiveBtn, activeBtn);
+        }
+        prevActiveBtn = activeBtn;
         if (snap) glider.style.transition = "none";
         glider.style.opacity = "1";
         glider.style.width = `${w}px`;

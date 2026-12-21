@@ -15791,3 +15791,115 @@ body.ss-tab-hidden *::after {
   align-items: center;
   gap: 5px;
 }
+
+/* ===== V106: BARRA INFERIOR PÍLULA ESMERALDA + ÍCONES PREENCHIDOS + HALO PONTILHADO + GOTINHA ===== */
+#ssBottomTabBar.ss-pill-nav {
+  border-radius: 999px !important;
+  background: rgba(10, 14, 20, 0.86) !important;
+  border: 1px solid rgba(52, 211, 153, 0.16) !important;
+  box-shadow:
+    0 16px 38px rgba(0, 0, 0, 0.68),
+    0 2px 10px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  overflow: visible !important;
+}
+#ssBottomTabBar.ss-pill-nav .ss-seg-glider {
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0.08) 100%) !important;
+  border: 1px solid rgba(52, 211, 153, 0.34) !important;
+  box-shadow:
+    0 4px 16px rgba(16, 185, 129, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+}
+#ssBottomTabBar.ss-pill-nav .nav-btn {
+  border-radius: 999px !important;
+  overflow: visible !important;
+}
+#ssBottomTabBar.ss-pill-nav .nav-ico-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 24px;
+}
+#ssBottomTabBar.ss-pill-nav .nav-dot-halo {
+  position: absolute;
+  inset: -8px -10px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.65);
+  background-image: radial-gradient(circle, rgba(52, 211, 153, 0.72) 1.15px, transparent 1.45px);
+  background-size: 5px 5px;
+  -webkit-mask-image: radial-gradient(circle at center, #000 18%, transparent 72%);
+  mask-image: radial-gradient(circle at center, #000 18%, transparent 72%);
+  transition: opacity 0.26s ease, transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+#ssBottomTabBar.ss-pill-nav .nav-btn.active .nav-dot-halo {
+  opacity: 1;
+  transform: scale(1);
+}
+#ssBottomTabBar.ss-pill-nav .nav-ico-wrap svg {
+  position: absolute;
+  width: 20px !important;
+  height: 20px !important;
+  transition: opacity 0.2s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.24s ease !important;
+}
+#ssBottomTabBar.ss-pill-nav .nav-ico-wrap .ico-outline {
+  opacity: 0.78;
+  transform: scale(1);
+}
+#ssBottomTabBar.ss-pill-nav .nav-ico-wrap .ico-filled {
+  opacity: 0;
+  transform: scale(0.62);
+}
+#ssBottomTabBar.ss-pill-nav .nav-btn.active .nav-ico-wrap .ico-outline {
+  opacity: 0;
+  transform: scale(0.75);
+}
+#ssBottomTabBar.ss-pill-nav .nav-btn.active .nav-ico-wrap .ico-filled {
+  opacity: 1;
+  transform: translateY(-1px) scale(1.1);
+  color: #34D399;
+  filter: drop-shadow(0 0 8px rgba(52, 211, 153, 0.58));
+}
+#ssBottomTabBar.ss-pill-nav .nav-btn > span:not(.nav-badge):not(.nav-ico-wrap) {
+  transition: color 0.18s ease, opacity 0.18s ease;
+  opacity: 0.76;
+}
+#ssBottomTabBar.ss-pill-nav .nav-btn.active > span:not(.nav-badge):not(.nav-ico-wrap) {
+  color: #6EE7B7 !important;
+  opacity: 1;
+}
+#ssBottomTabBar.ss-pill-nav .ss-nav-droplet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #A7F3D0 0%, #34D399 55%, #10B981 100%);
+  box-shadow: 0 0 12px rgba(52, 211, 153, 0.85), 0 0 4px rgba(167, 243, 208, 0.9);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 4;
+  will-change: transform, opacity;
+}
+@media (min-width: 1024px) {
+  #ssBottomTabBar.ss-pill-nav {
+    border-radius: 28px !important;
+  }
+  #ssBottomTabBar.ss-pill-nav .ss-seg-glider,
+  #ssBottomTabBar.ss-pill-nav .nav-btn {
+    border-radius: 18px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ssBottomTabBar.ss-pill-nav .nav-dot-halo,
+  #ssBottomTabBar.ss-pill-nav .nav-ico-wrap svg {
+    transition: none !important;
+  }
+}

@@ -22,14 +22,14 @@
   <meta name="twitter:description" content="Estatísticas da NBA, tendências de jogadores, lesões e bilhetes em um só lugar." />
   <link rel="preconnect" href="https://a.espncdn.com" crossorigin />
   <link rel="dns-prefetch" href="https://a.espncdn.com" />
-  <meta name="safestats-version" content="105" />
+  <meta name="safestats-version" content="106" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <script>
     (function () {
       var verMeta = document.querySelector('meta[name="safestats-version"]');
-      var CUR_VER = (verMeta && verMeta.getAttribute("content")) || "105";
+      var CUR_VER = (verMeta && verMeta.getAttribute("content")) || "106";
       var lastCheck = 0;
       var pendingVer = "";
       var bar = null;
@@ -84,7 +84,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="preload" href="./fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="./styles.min.css?v=105" />
+  <link rel="stylesheet" href="./styles.min.css?v=106" />
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Pular para o conteúdo</a>
@@ -136,25 +136,45 @@
 </div>
 
 <!-- Barra de Navegação Inferior Fixa com Vidro Fosco (Estilo iPhone) -->
-<nav class="top-nav ss-bottom-tabbar" id="ssBottomTabBar" aria-label="Navegação principal">
+<nav class="top-nav ss-bottom-tabbar ss-pill-nav" id="ssBottomTabBar" aria-label="Navegação principal">
   <button class="nav-btn active" data-tab="tab-games">
-    <svg class="ico ico-nav" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    <span class="nav-ico-wrap" aria-hidden="true">
+      <span class="nav-dot-halo"></span>
+      <svg class="ico ico-nav ico-outline" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <svg class="ico ico-nav ico-filled" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7 2a1 1 0 0 1 1 1v1h8V3a1 1 0 1 1 2 0v1h1a3 3 0 0 1 3 3v2H2V7a3 3 0 0 1 3-3h1V3a1 1 0 0 1 1-1Zm15 9v8a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3v-8h20ZM8 14a1.25 1.25 0 1 0 0 2.5A1.25 1.25 0 0 0 8 14Zm4 0a1.25 1.25 0 1 0 0 2.5A1.25 1.25 0 0 0 12 14Zm4 0a1.25 1.25 0 1 0 0 2.5A1.25 1.25 0 0 0 16 14Z"/></svg>
+    </span>
     <span>Jogos</span>
   </button>
   <button class="nav-btn" data-tab="tab-player">
-    <svg class="ico ico-nav" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    <span class="nav-ico-wrap" aria-hidden="true">
+      <span class="nav-dot-halo"></span>
+      <svg class="ico ico-nav ico-outline" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <svg class="ico ico-nav ico-filled" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.5" fill="currentColor" stroke="none"/><path fill="currentColor" stroke="none" d="M4 20.5C4 16.9 7.6 14 12 14s8 2.9 8 6.5c0 .8-.7 1.5-1.5 1.5h-13c-.8 0-1.5-.7-1.5-1.5Z"/></svg>
+    </span>
     <span>Jogador</span>
   </button>
   <button class="nav-btn" data-tab="tab-teams">
-    <svg class="ico ico-nav" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    <span class="nav-ico-wrap" aria-hidden="true">
+      <span class="nav-dot-halo"></span>
+      <svg class="ico ico-nav ico-outline" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <svg class="ico ico-nav ico-filled" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 2.2 4 5.2v6.6c0 5.5 7.4 9.7 7.7 9.9a.7.7 0 0 0 .6 0c.3-.2 7.7-4.4 7.7-9.9V5.2l-8-3Z"/></svg>
+    </span>
     <span>Times</span>
   </button>
   <button class="nav-btn" data-tab="tab-trends">
-    <svg class="ico ico-nav" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+    <span class="nav-ico-wrap" aria-hidden="true">
+      <span class="nav-dot-halo"></span>
+      <svg class="ico ico-nav ico-outline" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+      <svg class="ico ico-nav ico-filled" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M15 6a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0V9.41l-6.79 6.8a1.5 1.5 0 0 1-2.12 0L8.5 12.62l-4.79 4.8a1.25 1.25 0 1 1-1.77-1.77l5.68-5.68a1.5 1.5 0 0 1 2.12 0l3.59 3.59L19.59 7H16a1 1 0 0 1-1-1Z"/><path fill="currentColor" stroke="none" opacity="0.28" d="M3 19h18a1 1 0 1 1 0 2H3a1 1 0 1 1 0-2Z"/></svg>
+    </span>
     <span>Tendências</span>
   </button>
   <button class="nav-btn" data-tab="tab-tickets">
-    <svg class="ico ico-nav" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/></svg>
+    <span class="nav-ico-wrap" aria-hidden="true">
+      <span class="nav-dot-halo"></span>
+      <svg class="ico ico-nav ico-outline" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/></svg>
+      <svg class="ico ico-nav ico-filled" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" stroke="none" d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Zm4 5a1 1 0 0 0 0 2h8a1 1 0 1 0 0-2H8Zm0 4a1 1 0 0 0 0 2h8a1 1 0 1 0 0-2H8Zm0 4a1 1 0 0 0 0 2h5a1 1 0 1 0 0-2H8Z"/></svg>
+    </span>
     <span>Bilhetes</span>
     <span class="nav-badge" id="navSlipBadge">0</span>
   </button>
@@ -1127,7 +1147,7 @@
   </div>
 
 
-<script src="./app.min.js?v=105" defer></script>
+<script src="./app.min.js?v=106" defer></script>
 
   <!-- Modal / Tela de Detalhes do Jogo (Placar, Tempo & Box Score em Tempo Real) -->
 
