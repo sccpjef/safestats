@@ -18165,4 +18165,29 @@
     document.addEventListener("DOMContentLoaded", __bootV83);
   }
 
+
+  // ===== V107: Micro-interações leves por delegação (Pin, Favorito, Stepper, Add Bilhete, Busca) =====
+  (() => {
+    if (window.__ssMicroBound) return;
+    window.__ssMicroBound = true;
+    const triggerCls = (el, cls, ms = 440) => {
+      if (!el || (typeof __ssPrefersReducedMotion === "function" && __ssPrefersReducedMotion())) return;
+      el.classList.remove(cls);
+      void el.offsetWidth;
+      el.classList.add(cls);
+      clearTimeout(el.__ssMicroT);
+      el.__ssMicroT = setTimeout(() => el.classList.remove(cls), ms);
+    };
+    document.addEventListener("click", (e) => {
+      const t = e.target;
+      if (!t || !t.closest) return;
+      const pinOrFav = t.closest("[data-pin-game], .fav-star-btn, .btn-add-leg, .tr-add-slip-btn, [data-add-slip]");
+      if (pinOrFav) { triggerCls(pinOrFav, "ss-micro-pop", 450); return; }
+      const stepBtn = t.closest(".sh-inline-step, .tr-step-btn");
+      if (stepBtn) { triggerCls(stepBtn, "ss-step-kick", 240); return; }
+      const searchBtn = t.closest("#btnGlobalSearch");
+      if (searchBtn) { triggerCls(searchBtn, "ss-lens-pop", 360); }
+    }, { passive: true });
+  })();
+
 })();

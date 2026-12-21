@@ -15903,3 +15903,94 @@ body.ss-tab-hidden *::after {
     transition: none !important;
   }
 }
+
+/* ===== V107: 5 MICRO-INTERAÇÕES NATIVAS (REFRESH, PIN/FAV, STEPPER, ADD BILHETE, BUSCA) ===== */
+@keyframes ssMicroPop {
+  0% { transform: scale(1); }
+  38% { transform: scale(0.84); }
+  72% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+@keyframes ssMicroBurst {
+  0% { transform: scale(0.55); opacity: 0.78; }
+  100% { transform: scale(1.75); opacity: 0; }
+}
+@keyframes ssDashOrbit {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes ssStepKick {
+  0% { transform: scale(1); }
+  45% { transform: scale(0.86); }
+  100% { transform: scale(1); }
+}
+@keyframes ssLensPulse {
+  0% { transform: scale(1) rotate(0deg); }
+  40% { transform: scale(0.86) rotate(-10deg); }
+  75% { transform: scale(1.12) rotate(6deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+/* 1) Refresh com anel tracejado esmeralda + confirmação pop */
+#btnRefreshAll,
+#btnRefreshNews {
+  position: relative;
+  overflow: visible;
+}
+#btnRefreshAll.is-spinning::after,
+#btnRefreshNews.is-spinning::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(52, 211, 153, 0.72);
+  pointer-events: none;
+  animation: ssDashOrbit 1.35s linear infinite;
+}
+#btnRefreshAll.is-synced-ok,
+#btnRefreshNews.is-synced-ok {
+  animation: ssMicroPop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* 2) Pin de jogo e Favorito com pop elástico + anel de pulso */
+.ss-micro-pop {
+  position: relative;
+  animation: ssMicroPop 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.ss-micro-pop::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 1.5px solid rgba(52, 211, 153, 0.7);
+  pointer-events: none;
+  animation: ssMicroBurst 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.fav-star-btn.ss-micro-pop::after {
+  border-color: rgba(251, 191, 36, 0.78);
+}
+
+/* 3) Stepper (- / +) com clique tátil */
+.sh-inline-step.ss-step-kick,
+.tr-step-btn.ss-step-kick {
+  animation: ssStepKick 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 4) Botão de busca global com giro sutil da lupa */
+#btnGlobalSearch.ss-lens-pop svg {
+  animation: ssLensPulse 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #btnRefreshAll.is-spinning::after,
+  #btnRefreshNews.is-spinning::after,
+  #btnRefreshAll.is-synced-ok,
+  #btnRefreshNews.is-synced-ok,
+  .ss-micro-pop,
+  .ss-micro-pop::after,
+  .sh-inline-step.ss-step-kick,
+  .tr-step-btn.ss-step-kick,
+  #btnGlobalSearch.ss-lens-pop svg {
+    animation: none !important;
+  }
+}
