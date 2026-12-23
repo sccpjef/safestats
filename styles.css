@@ -15994,3 +15994,18 @@ body.ss-tab-hidden *::after {
     animation: none !important;
   }
 }
+
+/* V108: Editor do Analisar Bilhete com seletor Mais/Menos (+) / (-) */
+.an-edit-row {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr) 44px 58px auto !important;
+}
+.an-ed-dir {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 6px 4px;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+}

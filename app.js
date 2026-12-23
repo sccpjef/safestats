@@ -8523,8 +8523,8 @@
     if (/p\+r|pts[-+\s/]*reb|pontos[-+\s/]*rebotes/.test(t)) return "pr";
     if (/p\+a|pts[-+\s/]*ast|pontos[-+\s/]*assist/.test(t)) return "pa";
     if (/r\+a|reb[-+\s/]*ast|rebotes[-+\s/]*assist/.test(t)) return "ra";
-    if (/duplo/.test(t)) return "dd";
-    if (/3\s*p|cestas?\s*de\s*3|tripl|3pt/.test(t)) return "three";
+    if (/duplo[\s-]*duplo|double[\s-]*double|\bduplo\b|\bdd\b/.test(t)) return "dd";
+    if (/3\s*p|cestas?\s*de\s*3|tripl|3pt|3\s*pontos/.test(t)) return "three";
     if (/2\s*p|cestas?\s*de\s*2|2pt/.test(t)) return "two";
     if (/assist|ass\b|ast\b/.test(t)) return "ast";
     if (/rebot|reb\b/.test(t)) return "reb";
@@ -8694,8 +8694,43 @@
         continue;
       }
 
-      // 4) Padrão A: Jogador (TIME) mais/menos 17,5
+      // 3.5) Padrão Duplo-Duplo (99play): "Para fazer um Duplo Duplo (incluindo Prorrogação)" + "Victor Wembanyama (SAS)"
       const cleanedLine = line.replace(/^[^A-Za-zÀ-ÿ]+/, "").trim();
+      if (pendingMarketStat === "dd" && !hasPlayerNumbers) {
+        const isNoiseDd = /^(incluindo|prorroga[cç][aã]o|criar|aposta|aberto|m[uú]ltipla|total|cota[cç]|valor|ganho|para\s+fazer|\d)/i.test(cleanedLine);
+        const ddMatch = !isNoiseDd ? cleanedLine.match(/^([A-Za-zÀ-ÿ.'\-]+(?:\s+[A-Za-zÀ-ÿ.'\-]+){1,4})\s*(?:\(([A-Za-z]{2,4})\))?$/) : null;
+        if (ddMatch) {
+          const rawPlayer = ddMatch[1].trim();
+          const teamCode = ddMatch[2] ? ddMatch[2].toUpperCase() : "";
+          const teamAbbr = teamCode ? ` (${teamCode})` : "";
+          let legMatchup = currentMatchup ? { ...currentMatchup } : null;
+          if (teamCode) {
+            const teamGm = findGameForTeamAbbr(teamCode);
+            if (teamGm && teamGm.awayAbbr && teamGm.homeAbbr) {
+              legMatchup = {
+                awayAbbr: teamGm.awayAbbr,
+                homeAbbr: teamGm.homeAbbr,
+                awayName: teamGm.awayName || teamGm.awayAbbr,
+                homeName: teamGm.homeName || teamGm.homeAbbr
+              };
+            }
+          }
+          legs.push({
+            player: rawPlayer + teamAbbr,
+            teamAbbr: teamCode,
+            matchup: legMatchup,
+            statKey: "dd",
+            dir: "over",
+            line: 0.5,
+            odd: 1.30
+          });
+          pendingMarketStat = null;
+          pendingSingleTeam = null;
+          continue;
+        }
+      }
+
+      // 4) Padrão A: Jogador (TIME) mais/menos 17,5
       const pMatch = cleanedLine.match(/([A-Za-zÀ-ÿ.'\-]+(?:\s+[A-Za-zÀ-ÿ.'\-]+){1,4})\s*(?:\(([A-Za-z]{2,4})\))?\s*[^A-Za-zÀ-ÿ\d]*(mais|menos|over|under|\+)\s*(?:de\s*)?(\d+[.,]\d+|\d+)/i);
       if (pMatch) {
         const rawPlayer = pMatch[1].replace(/^[^A-Za-zÀ-ÿ]+/, "").trim();
@@ -8790,6 +8825,7 @@
           <option value="ra" ${lg.statKey==='ra'?'selected':''}>Reb+Ast</option>
           <option value="three" ${lg.statKey==='three'?'selected':''}>3 Pontos</option>
           <option value="two" ${lg.statKey==='two'?'selected':''}>2 Pontos</option>
+          <option value="dd" ${lg.statKey==='dd'?'selected':''}>Duplo-Duplo</option>
           <option value="total" ${lg.statKey==='total'?'selected':''}>Total Jogo</option>
         </select>
         <select class="mini-inp" data-ocr-f="dir" data-i="${idx}">
@@ -8806,6 +8842,11 @@
         const i = Number(el.dataset.i);
         const f = el.dataset.ocrF;
         ocrDraftLegs[i][f] = f === "line" ? (parseFloat(el.value) || 0.5) : el.value;
+        if (f === "statKey" && el.value === "dd") {
+          ocrDraftLegs[i].dir = "over";
+          ocrDraftLegs[i].line = 0.5;
+          renderOcrEditorLegs();
+        }
       };
     });
     box.querySelectorAll("[data-ocr-del]").forEach(btn => {
@@ -8902,7 +8943,7 @@
     const stake = parseFloat($("ocrStakeInput").value) || 20;
     const totalOdd = parseFloat($("ocrTotalOddInput").value) || 2.0;
     const now = new Date();
-    const statLabels = { pts: "Pontos", reb: "Rebotes", ast: "Assistências", pra: "Pts, Reb e Ass", pr: "Pts+Reb", pa: "Pts+Ass", three: "3 Pontos", two: "2 Pontos", total: "Total Pontos" };
+    const statLabels = { pts: "Pontos", reb: "Rebotes", ast: "Assistências", pra: "Pts, Reb e Ass", pr: "Pts+Reb", pa: "Pts+Ass", ra: "Reb+Ass", three: "3 Pontos", two: "2 Pontos", dd: "Duplo-Duplo", total: "Total Pontos" };
 
     savedTickets.unshift({
       id: Date.now(),
@@ -8917,7 +8958,7 @@
         statKey: l.statKey,
         dir: l.dir,
         line: Number(l.line),
-        market: `${l.dir === 'under' ? 'Menos de' : 'Mais de'} ${Number(l.line).toFixed(1)} ${statLabels[l.statKey] || ''}`.trim(),
+        market: l.statKey === "dd" ? "Duplo-Duplo" : `${l.dir === 'under' ? 'Menos de' : 'Mais de'} ${Number(l.line).toFixed(1)} ${statLabels[l.statKey] || ''}`.trim(),
         odd: Number(l.odd) || 1.30,
         status: "pending",
         manualStatus: false
@@ -12725,6 +12766,7 @@
     ["pa", "Pts+Ast"],
     ["ra", "Reb+Ast"],
     ["three", "Cestas de 3"],
+    ["dd", "Duplo-Duplo"],
     ["stl", "Roubos"],
     ["blk", "Tocos"]
   ];
@@ -12782,7 +12824,8 @@
     if (/pts\s*\+\s*reb|pontos\s*\+\s*rebotes|pr\b/.test(s)) return "pr";
     if (/pts\s*\+\s*ast|pontos\s*\+\s*assist|pa\b/.test(s)) return "pa";
     if (/reb\s*\+\s*ast|rebotes\s*\+\s*assist|ra\b/.test(s)) return "ra";
-    if (/3\s*p|bola.*3|cesta.*3|tripl|3pt/.test(s)) return "three";
+    if (/duplo[\s-]*duplo|double[\s-]*double|\bduplo\b|\bdd\b/.test(s)) return "dd";
+    if (/3\s*p|bola.*3|cesta.*3|tripl|3pt|3\s*pontos/.test(s)) return "three";
     if (/rebot|reb\b/.test(s)) return "reb";
     if (/assist|ast\b/.test(s)) return "ast";
     if (/roubo|steal|stl\b/.test(s)) return "stl";
@@ -13250,6 +13293,18 @@
       const m = cLine.match(legRegex);
 
       if (!m) {
+        if (currentHeaderStat === "dd") {
+          const isNoiseDd = /^(incluindo|prorroga[cç][aã]o|criar|aposta|aberto|m[uú]ltipla|total|cota[cç]|valor|ganho|para\s+fazer|\d)/i.test(cLine);
+          const ddM = !isNoiseDd ? cLine.match(/^([A-Za-zÀ-ÿ.'\-]+(?:\s+[A-Za-zÀ-ÿ.'\-]+){1,4})\s*(?:\(([A-Za-z]{2,4})\))?$/) : null;
+          if (ddM) {
+            const ddPlayer = __cleanAnalyzePlayerName(ddM[1] + (ddM[2] ? " (" + ddM[2].toUpperCase() + ")" : ""));
+            if (ddPlayer && !/^(total|criar|aposta|mais|menos|multipla|m[uú]ltipla)$/i.test(ddPlayer)) {
+              extracted.push({ player: ddPlayer, statKey: "dd", line: 0.5, dir: "over", odd: "" });
+              currentHeaderStat = null;
+              continue;
+            }
+          }
+        }
         const stH = detectMarketOnly(ln);
         if (stH && stH !== "total") {
           currentHeaderStat = stH;
@@ -13337,9 +13392,12 @@
       const opts = AN_STAT_OPTS.map(([k, lbl]) =>
         '<option value="' + k + '" ' + (leg.statKey === k ? "selected" : "") + '>' + lbl + '</option>'
       ).join("");
+      const dirOpts = '<option value="over" ' + (leg.dir !== "under" ? "selected" : "") + '>+</option>'
+        + '<option value="under" ' + (leg.dir === "under" ? "selected" : "") + '>-</option>';
       return '<div class="an-edit-row" data-anidx="' + i + '">'
         + '<input type="text" class="an-ed-player" value="' + String(leg.player || "").replace(/"/g, "&quot;") + '" placeholder="Jogador" />'
         + '<select class="an-ed-stat">' + opts + '</select>'
+        + '<select class="an-ed-dir" title="Mais ou Menos">' + dirOpts + '</select>'
         + '<input type="number" step="0.5" class="an-ed-line" value="' + (leg.line ?? 0.5) + '" />'
         + '<button type="button" class="an-btn-sec an-ed-del" data-delidx="' + i + '" style="color:#F87171;" aria-label="Remover linha">' + ICO.x + '</button>'
         + '</div>';
@@ -13357,13 +13415,17 @@
   function __syncLegsFromEditor() {
     const rows = document.querySelectorAll("#anEditorRows .an-edit-row");
     if (!rows.length) return;
-    __anParsedLegs = Array.from(rows).map((row, idx) => ({
-      player: row.querySelector(".an-ed-player")?.value?.trim() || "",
-      statKey: row.querySelector(".an-ed-stat")?.value || "pts",
-      line: parseFloat(row.querySelector(".an-ed-line")?.value || "0.5") || 0.5,
-      dir: __anParsedLegs[idx]?.dir || "over",
-      odd: __anParsedLegs[idx]?.odd || ""
-    })).filter(l => l.player);
+    __anParsedLegs = Array.from(rows).map((row, idx) => {
+      const st = row.querySelector(".an-ed-stat")?.value || "pts";
+      const isDd = st === "dd";
+      return {
+        player: row.querySelector(".an-ed-player")?.value?.trim() || "",
+        statKey: st,
+        line: isDd ? 0.5 : (parseFloat(row.querySelector(".an-ed-line")?.value || "0.5") || 0.5),
+        dir: isDd ? "over" : (row.querySelector(".an-ed-dir")?.value || __anParsedLegs[idx]?.dir || "over"),
+        odd: __anParsedLegs[idx]?.odd || ""
+      };
+    }).filter(l => l.player);
   }
 
   async function __runFullEvaluation(useAiSummary) {
@@ -13424,10 +13486,11 @@
     const cardsHtml = evaluated.map(ev => {
       const stLabel = (AN_STAT_OPTS.find(x => x[0] === ev.statKey) || [ev.statKey, ev.statKey.toUpperCase()])[1];
       const dirTxt = ev.dir === "under" ? "Menos de " : "Mais de ";
+      const mktTxt = ev.statKey === "dd" ? "Duplo-Duplo" : (dirTxt + ev.line + ' ' + stLabel);
       return '<div class="an-leg-card" style="border-left:3px solid ' + ev.verdictColor + ';">'
         + '<div class="an-leg-top">'
         + '<div><div class="an-leg-player">' + ev.resolvedName + (ev.team ? ' <span style="font-size:11px; color:var(--muted);">(' + ev.team + ')</span>' : '') + '</div>'
-        + '<div class="an-leg-market">' + dirTxt + ev.line + ' ' + stLabel + (ev.odd ? ' • Odd ' + ev.odd : '') + '</div></div>'
+        + '<div class="an-leg-market">' + mktTxt + (ev.odd ? ' • Odd ' + ev.odd : '') + '</div></div>'
         + '<span class="badge ' + ev.inj.cls + '">' + ev.inj.label + '</span>'
         + '</div>'
         + (ev.inj.severity > 0 && ev.inj.detail ? '<div style="font-size:11px; color:#FBBF24; margin-top:5px;">' + ev.inj.detail + '</div>' : '')
