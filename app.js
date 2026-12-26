@@ -13155,32 +13155,49 @@
   }
 
   const __GEMINI_MODELS = [
-    "gemini-3.8-flash",
-    "gemini-3.6-flash",
-    "gemini-3.5-flash-lite",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-2.0-flash",
     "gemini-flash-latest"
   ];
 
   async function __fetchGeminiGenerateContent(apiKey, body) {
     const cleanKey = String(apiKey || "").trim();
-    const headers = {
-      "Content-Type": "application/json",
-      "x-goog-api-key": cleanKey
+    const isVertexKey = /^AQ\./.test(cleanKey);
+    const payload = {
+      ...body,
+      contents: Array.isArray(body?.contents)
+        ? body.contents.map(c => (c && !c.role ? { role: "user", ...c } : c))
+        : body?.contents
     };
+    const headers = { "Content-Type": "application/json" };
+    if (!isVertexKey) {
+      headers["x-goog-api-key"] = cleanKey;
+    }
     let lastErr = null;
     for (const model of __GEMINI_MODELS) {
-      const url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
-      const res = await fetch(url, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(body)
-      });
+      const url = isVertexKey
+        ? "https://aiplatform.googleapis.com/v1/publishers/google/models/" + model + ":generateContent?key=" + encodeURIComponent(cleanKey)
+        : "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
+      let res;
+      try {
+        res = await fetch(url, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(payload)
+        });
+      } catch (netErr) {
+        if (isVertexKey) {
+          throw new Error("Vertex AI (chave AQ.) bloqueou a conexão direta do navegador (CORS/rede). Use o Motor Local ou configure um proxy Worker.");
+        }
+        throw new Error("Falha de rede ao conectar no Gemini (" + (netErr?.message || "Load failed") + ").");
+      }
       if (res.ok) {
         return await res.json();
       }
       const errTxt = await res.text();
       lastErr = new Error("Gemini HTTP " + res.status + " (" + model + "): " + errTxt.slice(0, 140));
-      // Se o modelo não estiver disponível (404) ou sobrecarregado (503), tenta o próximo automaticamente
+      // Se o modelo não estiver disponível (404/400) ou sobrecarregado (503), tenta o próximo automaticamente
       if (res.status !== 404 && res.status !== 503) {
         throw lastErr;
       }
@@ -13189,12 +13206,13 @@
   }
 
   async function __callGeminiJsonExtract(apiKey) {
-    const prompt = "Você é um leitor de bilhetes de apostas da NBA. Analise esta imagem e extraia TODAS as pernas de jogadores encontradas (independente se o mercado aparece acima ou abaixo do jogador). Retorne APENAS um JSON válido (sem markdown, sem crases) no formato: {\"legs\":[{\"player\":\"Nome Completo do Jogador\",\"statKey\":\"pts|reb|ast|pra|pr|pa|ra|three|stl|blk\",\"line\":14.5,\"dir\":\"over|under\",\"odd\":1.45}]}. Se o mercado for '15+ Pontos', use line: 14.5 e dir: 'over'.";
+    const prompt = "Você é um leitor de bilhetes de apostas da NBA. Analise esta imagem e extraia TODAS as pernas de jogadores encontradas (independente se o mercado aparece acima ou abaixo do jogador). Retorne APENAS um JSON válido (sem markdown, sem crases) no formato: {\"legs\":[{\"player\":\"Nome Completo do Jogador\",\"statKey\":\"pts|reb|ast|pra|pr|pa|ra|three|dd|stl|blk\",\"line\":14.5,\"dir\":\"over|under\",\"odd\":1.45}]}. Se o mercado for '15+ Pontos', use line: 14.5 e dir: 'over'. Se o mercado for 'Duplo-Duplo' ou 'Double-Double', use statKey: 'dd', line: 0.5 e dir: 'over'.";
     const body = {
       contents: [{
+        role: "user",
         parts: [
           { text: prompt },
-          { inline_data: { mime_type: __anImageMime, data: __anImageBase64 } }
+          { inlineData: { mimeType: __anImageMime, data: __anImageBase64 } }
         ]
       }]
     };
