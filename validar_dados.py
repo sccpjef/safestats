@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-SafeStats Watchdog (v95) - Validacao de integridade, schema e atualidade dos dados.
+SafeStats Watchdog (v96) - Validacao de integridade, schema e atualidade dos dados.
 Verifica cada arquivo JSON gerado antes do commit no GitHub Actions.
 Se algum arquivo vier corrompido, vazio, fora do schema, desatualizado ou com
 queda brusca suspeita, restaura apenas esse arquivo via `git checkout -- <arquivo>`
@@ -36,6 +36,10 @@ MAX_REPORTED_ERRORS = 6
 
 def _is_num(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _is_nonneg_num(value):
+    return _is_num(value) and value >= 0
 
 
 def _is_nonempty_str(value):
@@ -101,10 +105,15 @@ def _validate_tracking(data):
             if not isinstance(stats, dict):
                 errors.append(f"jogador {pkey!r}: estatisticas invalidas em {day}")
                 break
-            bad = [k for k, v in stats.items() if not _is_num(v)]
-            if bad:
-                shown = ", ".join(map(str, bad[:3]))
+            non_num = [k for k, v in stats.items() if not _is_num(v)]
+            if non_num:
+                shown = ", ".join(map(str, non_num[:3]))
                 errors.append(f"jogador {pkey!r}: valores nao numericos em {day}: {shown}")
+                break
+            neg = [k for k, v in stats.items() if v < 0]
+            if neg:
+                shown = ", ".join(map(str, neg[:3]))
+                errors.append(f"jogador {pkey!r}: valores negativos em {day}: {shown}")
                 break
     return errors
 
@@ -116,6 +125,7 @@ def _validate_schedule(data):
         return ["games ausente ou vazio"]
     if "count" in data and data["count"] != len(games):
         errors.append(f"count ({data['count']}) difere de len(games) ({len(games)})")
+    seen_ids = set()
     for idx, gm in enumerate(games):
         if not isinstance(gm, dict):
             errors.append(f"games[{idx}] nao e objeto")
@@ -124,6 +134,15 @@ def _validate_schedule(data):
         if missing:
             errors.append(f"games[{idx}] sem campo obrigatorio: {', '.join(missing)}")
             continue
+        gid = gm.get("eventId") or gm.get("id")
+        if gid in seen_ids:
+            errors.append(f"games[{idx}] id duplicado: {gid!r}")
+            continue
+        seen_ids.add(gid)
+        for num_field in ("spreadNum", "ouNum", "openSpreadNum", "openOuNum"):
+            val = gm.get(num_field)
+            if val is not None and not _is_nonneg_num(val):
+                errors.append(f"games[{idx}] {num_field} invalido: {val!r}")
         day_iso = gm.get("brtDayIso")
         if _is_nonempty_str(day_iso):
             if not DATE_RE.match(day_iso):
@@ -155,10 +174,20 @@ def _validate_trends(data):
         if not isinstance(games, list):
             errors.append(f"players[{idx}] ({pl.get('name')}) sem lista games")
             continue
+        seen_ev = set()
         for gidx, gm in enumerate(games):
-            if not isinstance(gm, dict) or not all(_is_num(gm.get(k)) for k in ("pts", "reb", "ast", "min")):
+            if not isinstance(gm, dict) or not all(_is_nonneg_num(gm.get(k)) for k in ("pts", "reb", "ast", "min")):
                 errors.append(f"players[{idx}] ({pl.get('name')}) jogo {gidx} com estatisticas invalidas")
                 break
+            if gm.get("min", 0) <= 0:
+                errors.append(f"players[{idx}] ({pl.get('name')}) jogo {gidx} com min <= 0 (DNP)")
+                break
+            ev_id = gm.get("eventId")
+            if _is_nonempty_str(ev_id):
+                if ev_id in seen_ev:
+                    errors.append(f"players[{idx}] ({pl.get('name')}) eventId duplicado: {ev_id!r}")
+                    break
+                seen_ev.add(ev_id)
     return errors
 
 

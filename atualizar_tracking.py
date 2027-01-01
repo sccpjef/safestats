@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-SafeStats - Atualizador de Tracking Óptico Oficial da NBA (v2 - via curl HTTP/2)
+SafeStats - Atualizador de Tracking Óptico Oficial da NBA (v3 - via curl HTTP/2)
 Puxa POTENTIAL_AST (Assistências Potenciais) e REB_CHANCES (Chances de Rebotes)
 jogo a jogo direto do stats.nba.com e salva em tracking.json na mesma pasta.
 
@@ -24,6 +24,7 @@ import urllib.request
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 OUT_FILE = os.path.join(BASE_DIR, "tracking.json")
+BRT_TZ = datetime.timezone(datetime.timedelta(hours=-3))
 
 NBA_HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
@@ -45,6 +46,17 @@ def norm_name(name: str) -> str:
     s = re.sub(r"[^a-zA-Z0-9\s]", " ", s)
     s = re.sub(r"\s+", " ", s).strip().lower()
     return s
+
+
+def parse_optional_int(raw):
+    """Converte para inteiro apenas quando houver valor real (evita inventar 0 em células vazias)."""
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        return None
+    try:
+        val = int(round(float(raw)))
+        return val if val >= 0 else None
+    except (ValueError, TypeError):
+        return None
 
 
 def get_nba_season(dt: datetime.date) -> str:
@@ -152,7 +164,7 @@ def main():
         except ValueError:
             pass
 
-    today = datetime.date.today()
+    today = datetime.datetime.now(BRT_TZ).date()
     season = get_nba_season(today)
     db = load_existing()
     fetched_set = set(db.get("fetched_dates", []))
@@ -186,9 +198,9 @@ def main():
             i_pa = h_pass.index("POTENTIAL_AST")
             for row in rows_pass:
                 pkey = norm_name(row[i_name])
-                if not pkey:
+                val_pa = parse_optional_int(row[i_pa])
+                if not pkey or val_pa is None:
                     continue
-                val_pa = int(round(float(row[i_pa] or 0)))
                 players.setdefault(pkey, {}).setdefault(iso, {})["pa"] = val_pa
                 day_count += 1
         time.sleep(0.4)
@@ -199,9 +211,9 @@ def main():
             i_rc = h_reb.index("REB_CHANCES")
             for row in rows_reb:
                 pkey = norm_name(row[i_name])
-                if not pkey:
+                val_rc = parse_optional_int(row[i_rc])
+                if not pkey or val_rc is None:
                     continue
-                val_rc = int(round(float(row[i_rc] or 0)))
                 players.setdefault(pkey, {}).setdefault(iso, {})["rc"] = val_rc
         time.sleep(0.4)
 
@@ -211,7 +223,7 @@ def main():
         print(f"{day_count} jogadores OK", flush=True)
 
         if idx % 3 == 0 or idx == len(to_fetch):
-            db["updated_at"] = datetime.datetime.now().isoformat(timespec="seconds")
+            db["updated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
             db["season"] = season
             db["fetched_dates"] = sorted(fetched_set)
             db["players"] = players

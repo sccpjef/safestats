@@ -74,11 +74,32 @@ def write_json(filename: str, payload: dict):
     print(f"[OK] {filename} salvo ({size_kb:.1f} KB)")
 
 
+def load_existing_schedule_map() -> dict:
+    """Carrega schedule.json anterior indexado por eventId para preservar linhas de abertura."""
+    path = os.path.join(BASE_DIR, "schedule.json")
+    if not os.path.exists(path):
+        return {}
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        out = {}
+        for gm in (data.get("games") or []):
+            ev_id = str(gm.get("eventId") or "")
+            if ev_id:
+                out[ev_id] = gm
+        return out
+    except Exception:
+        return {}
+
+
 def brt_now() -> datetime.datetime:
     return datetime.datetime.now(BRT_TZ)
 
 
-def parse_espn_event_compact(ev: dict, today_iso: str, tomorrow_iso: str) -> dict:
+def parse_espn_event_compact(ev: dict, today_iso: str, tomorrow_iso: str, captured_at_utc: str = None, prev_game: dict = None) -> dict:
+    if captured_at_utc is None:
+        captured_at_utc = datetime.datetime.now(datetime.timezone.utc).isoformat()
+
     comp = (ev.get("competitions") or [{}])[0]
     competitors = comp.get("competitors") or []
     away = next((c for c in competitors if c.get("homeAway") == "away"), {})
@@ -106,8 +127,39 @@ def parse_espn_event_compact(ev: dict, today_iso: str, tomorrow_iso: str) -> dic
     odds = (comp.get("odds") or [{}])[0] if isinstance(comp.get("odds"), list) and comp.get("odds") else {}
     spread_str = odds.get("details") or "N/D"
     m_sp = re.search(r"-?\d+(?:\.\d+)?", str(spread_str))
-    spread_num = abs(float(m_sp.group(0))) if m_sp else 0
-    ou = str(odds.get("overUnder")) if odds.get("overUnder") else "N/D"
+    spread_num = abs(float(m_sp.group(0))) if m_sp else None
+
+    raw_ou = odds.get("overUnder")
+    ou = str(raw_ou) if raw_ou is not None and str(raw_ou).strip() != "" else "N/D"
+    try:
+        ou_num = float(raw_ou) if raw_ou is not None and str(raw_ou).strip() != "" else None
+    except (ValueError, TypeError):
+        ou_num = None
+
+    has_odds = (spread_num is not None) or (ou_num is not None)
+    odds_captured_at = captured_at_utc if has_odds else None
+
+    # Preserva a primeira linha vista (abertura) entre execuções
+    prev = prev_game or {}
+    open_spread = prev.get("openSpread")
+    if open_spread in (None, "", "N/D"):
+        open_spread = prev.get("spread") if prev.get("spread") not in (None, "", "N/D") else None
+    open_spread_num = prev.get("openSpreadNum") if prev.get("openSpreadNum") is not None else prev.get("spreadNum")
+
+    open_ou = prev.get("openOu")
+    if open_ou in (None, "", "N/D"):
+        open_ou = prev.get("ou") if prev.get("ou") not in (None, "", "N/D") else None
+    open_ou_num = prev.get("openOuNum") if prev.get("openOuNum") is not None else prev.get("ouNum")
+    open_odds_at = prev.get("openOddsCapturedAt") or prev.get("oddsCapturedAt")
+
+    if open_spread is None and spread_str != "N/D":
+        open_spread = spread_str
+        open_spread_num = spread_num
+        open_odds_at = open_odds_at or captured_at_utc
+    if open_ou is None and ou != "N/D":
+        open_ou = ou
+        open_ou_num = ou_num
+        open_odds_at = open_odds_at or captured_at_utc
 
     a_team = away.get("team") or {}
     h_team = home.get("team") or {}
@@ -134,6 +186,13 @@ def parse_espn_event_compact(ev: dict, today_iso: str, tomorrow_iso: str) -> dic
         "spread": spread_str,
         "spreadNum": spread_num,
         "ou": ou,
+        "ouNum": ou_num,
+        "oddsCapturedAt": odds_captured_at,
+        "openSpread": open_spread or "N/D",
+        "openSpreadNum": open_spread_num,
+        "openOu": open_ou or "N/D",
+        "openOuNum": open_ou_num,
+        "openOddsCapturedAt": open_odds_at,
     }
 
 
@@ -143,8 +202,10 @@ def parse_espn_event_compact(ev: dict, today_iso: str, tomorrow_iso: str) -> dic
 def build_schedule():
     print("[Schedule] Buscando temporada NBA 2026-27 completa...")
     now_b = brt_now()
+    now_utc_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
     today_iso = now_b.strftime("%Y-%m-%d")
     tomorrow_iso = (now_b + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+    prev_map = load_existing_schedule_map()
 
     # ESPN bloqueia intervalos (dates=YYYYMMDD-YYYYMMDD) com HTTP 400; buscar dia a dia é estável
     start_dt = datetime.date(2026, 10, 20)
@@ -171,12 +232,14 @@ def build_schedule():
                 ev_id = str(ev.get("id") or "")
                 if not ev_id:
                     continue
-                by_ev[ev_id] = parse_espn_event_compact(ev, today_iso, tomorrow_iso)
+                by_ev[ev_id] = parse_espn_event_compact(
+                    ev, today_iso, tomorrow_iso, now_utc_iso, prev_map.get(ev_id)
+                )
 
     games = sorted(by_ev.values(), key=lambda g: (g.get("brtDayIso") or "9999-99-99", g.get("timeBRT") or ""))
     if games:
         write_json("schedule.json", {
-            "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            "updated_at": now_utc_iso,
             "season": "2026-27",
             "count": len(games),
             "games": games,
@@ -207,12 +270,13 @@ def parse_gamelog(data: dict) -> list:
 
     events_map = data.get("events") or {}
     parsed = []
+    seen_ev = set()
 
     def safe_int(arr, i):
         if i < 0 or i >= len(arr):
             return 0
         try:
-            return int(float(arr[i]))
+            return max(0, int(float(arr[i])))
         except Exception:
             return 0
 
@@ -221,7 +285,7 @@ def parse_gamelog(data: dict) -> list:
             return 0, 0
         parts = str(arr[i] or "0-0").split("-")
         try:
-            return int(parts[0]), int(parts[1])
+            return max(0, int(parts[0])), max(0, int(parts[1]))
         except Exception:
             return 0, 0
 
@@ -230,6 +294,15 @@ def parse_gamelog(data: dict) -> list:
             for ev in (cat.get("events") or []):
                 stats = ev.get("stats") or []
                 ev_id = str(ev.get("eventId") or "")
+                if ev_id and ev_id in seen_ev:
+                    continue
+                mins = safe_int(stats, i_min)
+                # Ignora DNP (0 minutos) para não distorcer médias e tendências
+                if mins <= 0:
+                    continue
+                if ev_id:
+                    seen_ev.add(ev_id)
+
                 meta = events_map.get(ev_id) or {}
                 fgm, fga = split_pair(stats, i_fg)
                 tpm, tpa = split_pair(stats, i_3p)
@@ -241,12 +314,11 @@ def parse_gamelog(data: dict) -> list:
                     try:
                         dt = datetime.datetime.fromisoformat(raw_dt.replace("Z", "+00:00"))
                         raw_ms = int(dt.timestamp() * 1000)
-                        date_str = dt.strftime("%d/%m")
+                        date_str = dt.astimezone(BRT_TZ).strftime("%d/%m")
                     except Exception:
                         pass
                 opp_abbr = (meta.get("opponent") or {}).get("abbreviation") or "NBA"
                 is_home = meta.get("atVs") != "@"
-                mins = safe_int(stats, i_min)
                 parsed.append({
                     "eventId": ev_id,
                     "date": date_str,
@@ -458,7 +530,6 @@ def build_news():
     print("[News] Coletando notícias da ESPN e lesões oficiais...")
     now_ms = int(datetime.datetime.now(datetime.timezone.utc).timestamp() * 1000)
     max_future_ms = 2 * 60 * 1000
-    suspect_now_ms = 10 * 60 * 1000
 
     # Fonte única: ESPN (notícias NBA + relatório oficial de lesões)
     articles = []
